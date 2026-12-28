@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.env*
+dados
+ferramentas
+supabase
+testes
+*.tsbuildinfo

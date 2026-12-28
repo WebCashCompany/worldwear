@@ -185,7 +185,7 @@ function malha(nome,{box,f,tris}){
  out.forEach((id0,m)=>{const p=[P[id0*3],P[id0*3+1],P[id0*3+2]],n=grad(p);let oc=0,w=0;for(const [d,k] of[[.03,1],[.07,.8],[.14,.6],[.26,.45]]){const q=f(p.map((c,i)=>c+n[i]*d));oc+=k*clamp((d-q)/d,0,1);w+=k}
   // cavidade interna: raio para fora
   const ao=clamp(1-oc/w*1.05,.06,1);const at=o+m*12;for(let i=0;i<3;i++)buf.writeUInt16LE(Math.round(clamp((p[i]-a[i])/(b[i]-a[i]))*65535),at+i*2);for(let i=0;i<3;i++)buf.writeInt8(Math.round(n[i]*127),at+6+i);buf.writeUInt8(Math.round(ao*255),at+9)});
- Buffer.from(oi.buffer).copy(buf,32+nv*12);const pasta=new URL('../prototipo/pecas/',import.meta.url);fs.mkdirSync(pasta,{recursive:true});fs.writeFileSync(new URL(nome+'.json',pasta),JSON.stringify([buf.toString('base64')]));
+ Buffer.from(oi.buffer).copy(buf,32+nv*12);const pasta=new URL('../public/pecas/',import.meta.url);fs.mkdirSync(pasta,{recursive:true});fs.writeFileSync(new URL(nome+'.json',pasta),JSON.stringify([buf.toString('base64')]));
  console.log(nome,'bruto',P.length/3,'final',nv,'tri',oi.length/3,(buf.length/1024|0)+'KB');
 }
 const so=process.argv.slice(2);for(const [n,o] of Object.entries(pecas))if(!so.length||so.includes(n))malha(n,o);

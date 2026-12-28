@@ -1,0 +1,97 @@
+'use client';
+// Editor visual: à esquerda as ferramentas, à direita a loja de verdade mudando na hora.
+import Link from 'next/link';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { EXEMPLOS, FONTES, FOTOS_PRONTAS, MODELOS, TIPOS, VARIANTES, novaConfig, novaSecao, type ConfigLoja, type Produto, type Regras, type Secao, type TipoSecao } from '@/lib/modelos';
+import { contraste } from '@/lib/regras';
+import { paleta } from '@/loja/paleta';
+import { Img, MolduraLoja, PaginaInicial, Rodape, type CtxLoja } from '@/loja/secoes';
+import { avisar, useAcao } from '@/ui/avisos';
+import { Area, Campo, Escolha } from '@/ui/campo';
+import { enviarFoto } from '@/ui/enviar';
+import { Icone } from '@/ui/icone';
+import { Miniatura } from '@/ui/mini';
+import { publicar, salvarRascunho } from '../painel/acoes';
+import { coresDoLogo } from './cores';
+
+type Hist = { agora: ConfigLoja; antes: ConfigLoja[]; depois: ConfigLoja[] };
+const mesma = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const novoId = () => `n${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
+type Props = { inicial: ConfigLoja; publicada: ConfigLoja | null; produtos: Produto[]; regras: Regras; id: string; status: string; url: string; endereco: string };
+
+const Previa = memo(function Previa({ config, sel, produtos, regras, id, aoClicar }: { config: ConfigLoja; sel: string | null; produtos: Produto[]; regras: Regras; id: string; aoClicar: (id: string) => void }) {
+  const c: CtxLoja = useMemo(() => ({ id, config, produtos: produtos.length ? produtos : EXEMPLOS, regras, base: '', modo: 'editor', cartao: true }), [id, config, produtos, regras]);
+  return <div onClickCapture={e => { const a = e.target as HTMLElement; if (a.closest('a,form,.lj-sac')) e.preventDefault(); if (a.closest('.lj-podio-n,.lj-cores')) return; if (a.closest('a,.lj-sac')) e.stopPropagation(); const s = a.closest<HTMLElement>('[data-sec]'); if (s) aoClicar(s.dataset.sec!); }} onSubmitCapture={e => { e.preventDefault(); e.stopPropagation(); }}><MolduraLoja config={config} modo="editor"><PaginaInicial c={c} sel={sel} /><Rodape c={c} /></MolduraLoja></div>;
+});
+
+export function Editor({ inicial, publicada, produtos, regras, id, status, url, endereco }: Props) {
+  const [h, setH] = useState<Hist>({ agora: inicial, antes: [], depois: [] }), [pub, setPub] = useState(publicada), [aba, setAba] = useState<'secoes' | 'estilo' | 'modelo'>('secoes'), [sel, setSel] = useState<string | null>(null), [cel, setCel] = useState(false), [doLogo, setDoLogo] = useState<string[]>([]), [subindo, setSubindo] = useState(false);
+  const [salvo, setSalvo] = useState<'sim' | 'indo' | 'nao'>('sim'), ultimo = useRef(inicial), grupo = useRef({ k: '', t: 0 }), rol = useRef<HTMLDivElement>(null), lado = useRef<HTMLDivElement>(null), [rodando, rodar] = useAcao(), L = h.agora, vista = useDeferredValue(L), arr = useRef<string | null>(null), encerrada = status === 'cancelada';
+  useEffect(() => { setCel(innerWidth < 700); }, []);
+
+  /** Muda a loja e guarda o passo para desfazer. Digitação seguida no mesmo campo vira um passo só. */
+  const mudar = useCallback((f: (c: ConfigLoja) => ConfigLoja, k = '') => {
+    const t = Date.now(), junta = !!k && k === grupo.current.k && t - grupo.current.t < 900; grupo.current = { k, t };
+    setH(x => { const n = f(x.agora); return n === x.agora ? x : { agora: n, antes: junta ? x.antes : [...x.antes.slice(-59), x.agora], depois: [] }; });
+  }, []);
+  const desfaz = useCallback(() => { grupo.current.k = ''; setH(x => (x.antes.length ? { agora: x.antes.at(-1)!, antes: x.antes.slice(0, -1), depois: [x.agora, ...x.depois] } : x)); }, []), refaz = useCallback(() => { grupo.current.k = ''; setH(x => (x.depois.length ? { agora: x.depois[0], antes: [...x.antes, x.agora], depois: x.depois.slice(1) } : x)); }, []);
+  useEffect(() => { const t = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !(e.target as HTMLElement).matches('input,textarea')) { e.preventDefault(); (e.shiftKey ? refaz : desfaz)(); } }; addEventListener('keydown', t); return () => removeEventListener('keydown', t); }, [desfaz, refaz]);
+
+  // Salva o rascunho sozinho, um pouco depois da última mudança
+  const grava = useCallback(async (c: ConfigLoja) => { if (mesma(c, ultimo.current)) return setSalvo('sim'); setSalvo('indo'); const r = await rodar(() => salvarRascunho(c), { calado: true }); if (r?.ok) { ultimo.current = c; setSalvo('sim'); } else setSalvo('nao'); }, [rodar]);
+  useEffect(() => { if (encerrada || mesma(L, ultimo.current)) return; setSalvo('indo'); const t = setTimeout(() => grava(L), 1200); return () => clearTimeout(t); }, [L, grava, encerrada]);
+  useEffect(() => { const f = (e: BeforeUnloadEvent) => { if (salvo !== 'sim') e.preventDefault(); }; addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f); }, [salvo]);
+
+  const igual = mesma(L, pub), s = L.secoes.find(x => x.id === sel), mudaS = (d: Partial<Secao>, k = '') => mudar(c => ({ ...c, secoes: c.secoes.map(x => (x.id === sel ? { ...x, ...d } : x)) }), k && sel + k);
+  const abrir = useCallback((x: string) => { setSel(x); setAba('secoes'); lado.current?.scrollTo(0, 0); }, []);
+  const mostrar = (x: string) => setTimeout(() => rol.current?.querySelector(`[data-sec="${x}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+  const mover = (i: number, j: number) => mudar(c => { const l = [...c.secoes]; l.splice(j, 0, l.splice(i, 1)[0]); return { ...c, secoes: l }; });
+  const adicionar = (t: TipoSecao) => { const n = novaSecao(t, novoId()); mudar(c => { const l = [...c.secoes]; if (t === 'aviso') l.unshift(n); else if (t === 'capa' && !l.some(x => x.tipo === 'capa')) l.splice(l[0]?.tipo === 'aviso' ? 1 : 0, 0, n); else l.push(n); return { ...c, secoes: l }; }); abrir(n.id); mostrar(n.id); };
+  const imagem = async (f: File | undefined, uso: 'foto' | 'logo', ok: (u: string) => void | Promise<void>) => { if (!f) return; setSubindo(true); try { await ok(await enviarFoto(f, uso)); } catch (e) { avisar((e as Error).message, 'alerta'); } finally { setSubindo(false); } };
+  const logo = (f?: File) => imagem(f, 'logo', async u => { const cs = await coresDoLogo(u).catch(() => []), fundo = paleta(L, L.tema === 'escuro').fundo, boa = cs.find(x => contraste(x, fundo) >= 3) || cs[0]; setDoLogo(cs); mudar(c => ({ ...c, logo: u, cor: boa || c.cor })); avisar(boa ? 'Logo aplicado e cores ajustadas' : 'Logo aplicado'); });
+  const vaiPublicar = async () => { const r = await rodar(() => publicar(L)); if (r?.ok) { setPub(L); ultimo.current = L; setSalvo('sim'); avisar(r.noAr ? 'Loja publicada' : 'Tudo pronto. A loja aparece assim que a mensalidade for paga.'); } };
+
+  const minis = useMemo(() => Object.entries(MODELOS).map(([k, m]) => [k, m, novaConfig(k, inicial.nome)] as const), [inicial.nome]), com3d = produtos.filter(p => p.peca3d), corAtual = L.cor || MODELOS[L.modelo].cor, fundo = paleta(L, L.tema === 'escuro').fundo;
+  return (
+    <div className="ed"><section className="ed-l" aria-label="Ferramentas"><div className="seg" role="group" aria-label="Ferramentas">{([['secoes', 'Seções'], ['estilo', 'Estilo'], ['modelo', 'Modelo']] as const).map(([k, t]) => <button key={k} aria-pressed={aba === k} onClick={() => { setAba(k); setSel(null); lado.current?.scrollTo(0, 0); }}>{t}</button>)}</div>
+      <div className="ed-c" ref={lado}>
+        {aba === 'secoes' && (s ? <><button className="link" onClick={() => setSel(null)}><Icone n="esq" t={16} />Todas as seções</button><h2>{TIPOS[s.tipo]}</h2>
+          <Propriedades key={s.id} s={s} muda={mudaS} com3d={com3d} produtos={produtos} subindo={subindo} enviar={f => imagem(f, 'foto', u => mudaS({ imagem: u }))} />
+          <button className="bt vaz" onClick={() => { mudar(c => ({ ...c, secoes: c.secoes.filter(x => x.id !== s.id) })); setSel(null); avisar('Seção removida. Use desfazer para voltar.'); }}><Icone n="lixo" t={18} />Remover seção</button></>
+          : <><ul className="secs" onDragOver={e => arr.current && e.preventDefault()}>{L.secoes.map((x, i) => <li key={x.id} draggable onDragStart={e => { arr.current = x.id; e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => { arr.current = null; }} onDrop={e => { e.preventDefault(); const de = L.secoes.findIndex(y => y.id === arr.current); if (de >= 0 && de !== i) mover(de, i); }}>
+            <button className="ns" onClick={() => { abrir(x.id); mostrar(x.id); }}>{TIPOS[x.tipo]}<small>{x.titulo || x.texto || ''}</small></button><button className="iq" disabled={!i} onClick={() => mover(i, i - 1)} aria-label={`Subir ${TIPOS[x.tipo]}`}><Icone n="sobe" t={18} /></button><button className="iq" disabled={i === L.secoes.length - 1} onClick={() => mover(i, i + 1)} aria-label={`Descer ${TIPOS[x.tipo]}`}><Icone n="desce" t={18} /></button></li>)}</ul>
+            <h2 style={{ marginTop: 22 }}>Adicionar seção</h2><div className="mais-s">{(Object.entries(TIPOS) as [TipoSecao, string][]).map(([k, t]) => <button key={k} disabled={L.secoes.length >= 30 || (k === 'aviso' && L.secoes.some(x => x.tipo === 'aviso'))} onClick={() => adicionar(k)}><Icone n="mais" t={16} />{t}</button>)}</div></>)}
+        {aba === 'estilo' && <><h2>Logo</h2><label className="solta" aria-busy={subindo} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); logo(e.dataTransfer.files[0]); }}>{L.logo ? <><img src={L.logo} alt="Logo atual" />{subindo ? 'Enviando…' : 'Trocar logo'}</> : <><Icone n="mais" /><b>{subindo ? 'Enviando…' : 'Enviar logo'}</b><span>As cores dele viram as cores da loja</span></>}<input className="so-leitor" type="file" accept="image/*" onChange={e => { logo(e.target.files?.[0]); e.target.value = ''; }} /></label>
+          {L.logo && <button className="link" onClick={() => { setDoLogo([]); mudar(c => ({ ...c, logo: null })); }}>Usar o nome no lugar do logo</button>}{doLogo.length > 0 && <div className="cp" style={{ marginTop: 14 }}><span>Cores do logo</span><Cores l={doLogo} atual={corAtual} usa={c => mudar(x => ({ ...x, cor: c }))} /></div>}
+          <Campo rotulo="Nome da loja" maxLength={24} value={L.nome} onChange={e => { const v = e.target.value; mudar(c => ({ ...c, nome: v }), 'nome'); }} erro={L.nome.trim() ? '' : 'Digite o nome da loja.'} style={{ marginTop: 0 }} />
+          <div className="cp"><span>Cor principal</span><Cores l={[MODELOS[L.modelo].cor, '#b3245e', '#c2410c', '#0b5d57', '#2b4bf2', '#4c2a85', '#26222a']} atual={corAtual} usa={c => mudar(x => ({ ...x, cor: c }))}><input type="color" aria-label="Escolher outra cor" value={corAtual} onChange={e => { const v = e.target.value; mudar(c => ({ ...c, cor: v }), 'cor'); }} /></Cores></div>
+          {contraste(corAtual, fundo) < 3 && <p className="nota" style={{ margin: '0 0 16px' }}><Icone n="alerta" t={18} /><span>Esta cor quase some no fundo. {L.tema === 'escuro' ? 'A loja clareia o tom sozinha no modo escuro.' : 'Escolha um tom mais escuro para botões e avisos.'}</span></p>}
+          <div className="cp"><span>Modo</span><div className="seg">{([['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Automático']] as const).map(([k, t]) => <button key={k} aria-pressed={L.tema === k} onClick={() => mudar(c => ({ ...c, tema: k }))}>{t}</button>)}</div><small>No automático, a loja segue o aparelho do cliente.</small></div>
+          <div className="cp"><span>Fonte dos títulos</span><div className="fts">{Object.entries(FONTES).map(([k, f]) => <button key={k} aria-pressed={L.fonte === k} style={{ fontFamily: f.familia, ...f.estilo }} onClick={() => mudar(c => ({ ...c, fonte: k }))}>{f.nome}</button>)}</div></div>
+          <div className="cp"><label htmlFor="e-canto">Cantos: {L.canto ? `${L.canto} px` : 'retos'}</label><input type="range" id="e-canto" min={0} max={28} step={2} value={L.canto} onChange={e => { const v = +e.target.value; mudar(c => ({ ...c, canto: v }), 'canto'); }} style={{ accentColor: 'var(--verm)', height: 36 }} /></div>
+          <Escolha rotulo="Topo da loja" value={L.cab} onChange={e => { const v = e.target.value as ConfigLoja['cab']; mudar(c => ({ ...c, cab: v })); }} opcoes={[['centro', 'Nome no centro'], ['linha', 'Nome à esquerda e menu'], ['busca', 'Busca em destaque']]} /></>}
+        {aba === 'modelo' && <><h2>Trocar de modelo</h2><p style={{ marginBottom: 14 }}>Nome, logo e produtos continuam. As seções e o estilo mudam, e você pode desfazer.</p><div className="mm">{minis.map(([k, m, c]) => <div className={`it ${L.modelo === k ? 'sel' : ''}`} key={k}><Miniatura config={c} /><span><b>{m.nome}</b><small>{m.frase}</small></span><button aria-label={`Usar o modelo ${m.nome}`} aria-pressed={L.modelo === k} onClick={() => { if (k === L.modelo) return; mudar(x => ({ ...novaConfig(k, x.nome), logo: x.logo })); rol.current?.scrollTo(0, 0); avisar(`Modelo ${m.nome} aplicado`); }} /></div>)}</div></>}
+      </div></section>
+      <section className="ed-r" aria-label="Prévia da loja"><div className="ed-b"><button className="iq" onClick={desfaz} disabled={!h.antes.length} aria-label="Desfazer" title="Desfazer"><Icone n="desfaz" /></button><button className="iq" onClick={refaz} disabled={!h.depois.length} aria-label="Refazer" title="Refazer"><Icone n="refaz" /></button>
+        <div className="seg"><button onClick={() => setCel(true)} aria-pressed={cel} aria-label="Ver no celular" title="Celular"><Icone n="celular" t={18} /></button><button onClick={() => setCel(false)} aria-pressed={!cel} aria-label="Ver no computador" title="Computador"><Icone n="tela" t={18} /></button></div>
+        {salvo === 'nao' ? <button className="st fl vencida" onClick={() => grava(L)}>Não salvou. Tentar de novo</button> : <span className={`st fl ${igual ? 'ativo' : 'pago'}`} role="status">{salvo === 'indo' ? 'Salvando…' : igual ? 'Publicado' : 'Salvo, falta publicar'}</span>}
+        {status === 'ativa' && <a className="bt p vaz" href={url} target="_blank" rel="noreferrer" aria-label={`Abrir ${endereco}`}><span>Ver loja</span><Icone n="olho" t={18} /></a>}<Link className="bt p vaz" href="/painel"><span>Painel</span><Icone n="casa" t={18} /></Link><button className="bt p verm" onClick={vaiPublicar} disabled={igual || rodando || encerrada || !L.nome.trim()}>Publicar</button></div>
+        <div className="previa"><div className={cel ? 'cel' : ''}><div className="rol" ref={rol}><Previa config={vista} sel={sel} produtos={produtos} regras={regras} id={id} aoClicar={abrir} /></div>{!produtos.length && <p className="fake">Peças de exemplo. <Link href="/painel/produtos?novo=1">Cadastre as suas</Link> para publicar com elas.</p>}</div></div></section>
+    </div>
+  );
+}
+const Cores = ({ l, atual, usa, children }: { l: string[]; atual: string; usa: (c: string) => void; children?: React.ReactNode }) => <div className="cores-r">{[...new Set(l)].map(c => <button key={c} onClick={() => usa(c)} aria-pressed={atual === c} aria-label={`Usar ${c}`} style={{ '--c': c } as React.CSSProperties} />)}{children}</div>;
+
+const local = (iso?: string | null) => { if (!iso) return ''; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+function Propriedades({ s, muda, com3d, produtos, enviar, subindo }: { s: Secao; muda: (d: Partial<Secao>, k?: string) => void; com3d: Produto[]; produtos: Produto[]; enviar: (f?: File) => void; subindo: boolean }) {
+  const t = (k: 'titulo' | 'texto' | 'botao') => ({ value: s[k] || '', onChange: (e: { target: { value: string } }) => muda({ [k]: e.target.value }, k) }), foto = s.tipo === 'destaque' || (s.tipo === 'capa' && ['foto', 'editorial'].includes(s.variante || 'foto')), opcoes = com3d.length ? com3d : produtos;
+  return (
+    <>{s.tipo === 'capa' && <Escolha rotulo="Tipo de capa" value={s.variante || 'foto'} onChange={e => muda({ variante: e.target.value as Secao['variante'], ...(!s.imagem && { imagem: '/fotos/grupo-1.webp' }) })} opcoes={Object.entries(VARIANTES)} />}
+      {'titulo' in s && <Campo rotulo="Título" maxLength={90} {...t('titulo')} />}{'texto' in s && (s.tipo === 'faixa' ? <Campo rotulo="Frase" maxLength={90} {...t('texto')} /> : <Area rotulo="Texto" maxLength={400} {...t('texto')} />)}{'botao' in s && <Campo rotulo="Texto do botão" maxLength={30} {...t('botao')} />}
+      {s.tipo === 'capa' && s.variante === 'drop' && <><Escolha rotulo="Peça em destaque" value={s.produto || ''} onChange={e => muda({ produto: e.target.value || null })} opcoes={[['', 'Escolher sozinho'], ...opcoes.map(p => [p.id, p.nome] as const)]} dica={com3d.length ? undefined : 'Para girar em 3D, escolha a peça em 3D no cadastro do produto.'} /><Campo rotulo="Fim do lançamento (opcional)" type="datetime-local" value={local(s.fim)} onChange={e => { const d = e.target.value ? new Date(e.target.value) : null; muda({ fim: d && !Number.isNaN(+d) ? d.toISOString() : null }, 'fim'); }} dica="Mostra a contagem regressiva até a data real." /></>}
+      {s.tipo === 'capa' && s.variante === 'podio' && produtos.length > 0 && <div className="cp"><span>Peças no salão (até 8)</span>{opcoes.slice(0, 60).map(p => <label key={p.id} className="aceite" style={{ marginTop: 4 }}><input type="checkbox" checked={!!s.lista?.includes(p.id)} disabled={!s.lista?.includes(p.id) && (s.lista?.length || 0) >= 8} onChange={e => muda({ lista: e.target.checked ? [...(s.lista || []), p.id] : (s.lista || []).filter(x => x !== p.id) })} /><span>{p.nome}</span></label>)}<small>Sem escolher, entram as 5 mais novas.</small></div>}
+      {foto && <div className="cp"><span>Imagem</span><div className="fotos">{[...new Set([...(s.imagem ? [s.imagem] : []), ...FOTOS_PRONTAS.map(f => f[0])])].map(u => <button key={u} type="button" onClick={() => muda({ imagem: u })} aria-pressed={u === s.imagem} aria-label={FOTOS_PRONTAS.find(f => f[0] === u)?.[1] || 'Sua imagem'} style={{ width: 72, height: 88, outline: u === s.imagem ? '3px solid var(--giz)' : undefined }}><Img src={u} tam="80px" /></button>)}</div><label className="solta" aria-busy={subindo}>{subindo ? 'Enviando…' : 'Enviar imagem do aparelho'}<input className="so-leitor" type="file" accept="image/*" onChange={e => { enviar(e.target.files?.[0]); e.target.value = ''; }} /></label></div>}
+      {s.tipo === 'produtos' && <><Escolha rotulo="Quantidade" value={s.qtd || 4} onChange={e => muda({ qtd: +e.target.value })} opcoes={[4, 6, 8, 10, 12, 16, 20, 24].map(n => [n, String(n)] as const)} /><Escolha rotulo="Formato" value={s.estilo || 'simples'} onChange={e => muda({ estilo: e.target.value as Secao['estilo'] })} opcoes={[['simples', 'Com parcelas e Pix'], ['alto', 'Fotos altas'], ['bloco', 'Blocos grandes'], ['compacto', 'Catálogo compacto']]} /><Escolha rotulo="Começar em" value={s.inicio || 0} onChange={e => muda({ inicio: +e.target.value })} opcoes={[[0, 'Mais novos'], [4, 'Do 5º em diante'], [8, 'Do 9º em diante'], [12, 'Do 13º em diante']]} /><label className="aceite" style={{ margin: '0 0 16px' }}><input type="checkbox" checked={!!s.filtros} onChange={e => muda({ filtros: e.target.checked })} /><span>Mostrar filtros</span></label></>}
+      {s.tipo === 'beneficios' && <p style={{ marginBottom: 16 }}>Mostra o frete grátis e o desconto no Pix que você define em <Link href="/painel/frete">Frete e pagamento</Link>.</p>}{s.tipo === 'categorias' && <p style={{ marginBottom: 16 }}>As categorias vêm dos produtos cadastrados.</p>}</>
+  );
+}

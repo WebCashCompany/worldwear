@@ -1,1 +1,1 @@
-{ "name": "cashwear-ferramentas", "private": true, "description": "Gera as roupas 3D e testa o protótipo", "dependencies": { "meshoptimizer": "^1.3.0", "sharp": "*", "three": "0.180.0" } }
+{ "name": "cashwear-ferramentas", "private": true, "description": "Gera as peças 3D de public/pecas (node gen.mjs)", "dependencies": { "meshoptimizer": "^1.3.0" } }
