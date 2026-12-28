@@ -37,7 +37,7 @@ export function montar(app) {
     if (!vivo) return; const el = $('#arara', app); if (!el) return;
     arara = await a.montarArara(el, { nome: nomeAtual(), parado: menosMovimento(), pecas: [
       { peca: 'camiseta', cor: '#fbf7f5', estampa: '#d9122a', cores: ['#d9122a', '#3a0717', '#fbf7f5'], giro: -.12 }, { peca: 'vestido', cor: '#d9122a', cores: ['#3a0717', '#2b4bf2', '#d9122a'] }, { peca: 'jaqueta', cor: '#3a0717', cores: ['#5e6448', '#26222a', '#3a0717'], giro: .3 }, { peca: 'saia', cor: '#fbe3ea', cores: ['#d9122a', '#b7a3d6', '#fbe3ea'], giro: .2 },
-      { peca: 'bolsa', cor: '#d9122a', estampa: '#ffffff', cores: ['#2b4bf2', '#3a0717', '#d9122a'], giro: -.22 }, { peca: 'calca', cor: '#6d86ab', cores: ['#3a0717', '#d8c7ac', '#6d86ab'], giro: .25 }, { peca: 'moletom', cor: '#f7f1f3', estampa: '#3a0717', cores: ['#d9122a', '#a9a8ad', '#f7f1f3'], giro: -.2 }, { peca: 'regata', cor: '#b7a3d6', cores: ['#fbf7f5', '#d9122a', '#b7a3d6'], giro: .3 }] });
+      { peca: 'bolsa', cor: '#d9122a', estampa: '#ffffff', cores: ['#2b4bf2', '#3a0717', '#d9122a'], giro: -.22 }, { peca: 'calca', cor: '#6d86ab', cores: ['#3a0717', '#d8c7ac', '#6d86ab'], giro: .25 }, { peca: 'moletom', cor: '#f7f1f3', estampa: '#3a0717', cores: ['#d9122a', '#a9a8ad', '#f7f1f3'], giro: -.2 }, { peca: 'regata', cor: '#b7a3d6', cores: ['#fbf7f5', '#d9122a', '#b7a3d6'], giro: .3 }].filter(p => innerWidth >= 700 || ['camiseta', 'vestido', 'bolsa', 'regata'].includes(p.peca)) }); // no celular, metade das peças
     if (!vivo) return arara.destruir(); $('.foto-arara', el)?.remove();
   }).catch(e => console.warn('Arara 3D indisponível', e));
   return () => { vivo = false; arara?.destruir(); m1.destruir(); m2.destruir(); };
