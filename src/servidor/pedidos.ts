@@ -48,9 +48,24 @@ export async function avisar(p: Pedido) {
   if (p.status === 'cancelado') await para(`Pedido ${p.numero} cancelado`, [`Olá, ${nome}. O pedido foi cancelado.`, p.pago_em ? 'Se você já pagou, a loja vai devolver o valor. Responda a este e-mail se precisar.' : 'Ele não foi pago dentro do prazo ou a loja cancelou. Se ainda quiser as peças, é só fazer um novo pedido.']);
 }
 
+const DESFEITO: Record<string, string> = {
+  refunded: 'O pagamento foi devolvido ao cliente no Mercado Pago.',
+  charged_back: 'O cliente contestou a compra e o valor foi retirado da sua conta do Mercado Pago.',
+  in_mediation: 'O cliente abriu uma reclamação no Mercado Pago. Responda por lá antes de enviar.',
+};
+/** O dinheiro voltou ou está em disputa. Devolução total antes do envio cancela o pedido; nos outros casos, a loja decide. */
+async function desfazer(p: Pedido, pg: PagamentoMP) {
+  const aviso = DESFEITO[pg.status] || `Você devolveu ${real(pg.devolvido)} deste pedido no Mercado Pago.`; if (p.aviso === aviso) return false;
+  await banco().from('pedidos').update({ aviso }).eq('id', p.id);
+  if (pg.status === 'refunded' && ['pago', 'etiqueta'].includes(p.status)) await mudarPedido(p.id, 'cancelado');
+  if (DESFEITO[pg.status]) { const { emailLojista } = await lojaDoPedido(p.loja_id); await enviarEmail({ para: emailLojista, assunto: `Atenção ao pedido ${p.numero}`, linhas: [aviso], botao: { texto: 'Abrir pedido', url: `${process.env.ENDERECO || ''}/painel/pedidos/${p.numero}` } }); }
+  return true;
+}
 /** Confere no Mercado Pago (fonte da verdade) e confirma o pedido se o valor bater. */
 async function aplicar(p: Pedido, pg: PagamentoMP) {
-  if (pg.referencia !== p.id || pg.status !== 'approved' || pg.devolvido > 0) return false;
+  if (pg.referencia !== p.id) return false;
+  if (p.pago_em && p.mp_id === pg.id && (pg.devolvido > 0 || DESFEITO[pg.status])) return desfazer(p, pg);
+  if (pg.status !== 'approved' || pg.devolvido > 0) return false;
   if (pg.valor < p.total) { await banco().from('pedidos').update({ aviso: `Pagamento de ${real(pg.valor)} é menor que o total do pedido.` }).eq('id', p.id); return false; }
   if (p.mp_id !== pg.id) await banco().from('pedidos').update({ mp_id: pg.id }).eq('id', p.id);
   if (!['aguardando', 'cancelado'].includes(p.status) || (p.status === 'cancelado' && p.pago_em)) return false;

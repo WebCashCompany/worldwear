@@ -59,4 +59,4 @@ npm run dev
 
 ## Testes
 
-`npm run teste` confere valores, documentos e Pix. Os testes de navegador percorrem o sistema inteiro com serviços de mentira, sem gastar nada: ligue `node testes/servicos-falsos.mjs`, suba o sistema e rode `node testes/cadastro.mjs`, `venda.mjs`, `painel.mjs`, `servidor.mjs`, `telas.mjs` e, sozinho, `asaas.mjs`.
+`npm run teste` confere valores, documentos e Pix. Os testes de navegador percorrem o sistema inteiro com serviços de mentira, sem gastar nada: ligue `node testes/servicos-falsos.mjs`, suba o sistema e rode `node testes/cadastro.mjs`, `venda.mjs`, `cartao.mjs`, `painel.mjs`, `servidor.mjs`, `telas.mjs` e, sozinho, `asaas.mjs`.
