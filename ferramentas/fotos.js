@@ -1,0 +1,4 @@
+const {chromium}=require('playwright');const sharp=require('sharp');const fs=require('fs');const P=require('path').join(__dirname,'../prototipo/fotos/');
+const cat=JSON.parse(fs.readFileSync('fotos.json'));const parte=+process.argv[2],n=+process.argv[3];
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage();p.on('pageerror',e=>console.log(e.message));await p.goto('http://localhost:4173/fotos.html');await p.waitForFunction(()=>document.title=='ok');
+for(const [i,f] of cat.entries()){if(i%n!==parte)continue;const u=await p.evaluate(f=>window.foto(f.itens,f.w*1.6,f.h*1.6,f.alt),f);await sharp(Buffer.from(u.split(',')[1],'base64')).resize(f.w,f.h).webp({quality:82,alphaQuality:90}).toFile(P+f.nome+'.webp')}await b.close()})()

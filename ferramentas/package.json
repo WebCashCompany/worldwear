@@ -1,0 +1,1 @@
+{ "name": "cashwear-ferramentas", "private": true, "description": "Gera as roupas 3D e testa o protótipo", "dependencies": { "meshoptimizer": "^1.3.0", "sharp": "*", "three": "0.180.0" } }

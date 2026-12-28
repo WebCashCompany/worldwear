@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cashwear protótipo</title>
+<meta name="claude:search" content="Protótipo navegável de uma plataforma brasileira para criar lojas virtuais, com foco em moda. Mostra o site com uma arara de roupas em 3D, o primeiro acesso com contrato, o painel de produtos e pedidos, o editor visual e cinco modelos de loja. Visual rosa, vinho e vermelho, com modo claro e escuro.">
+<link rel="preload" href="fontes/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/loja.css">
+<script>try{const t=localStorage.getItem('cashwear-tema');if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<div id="proto"><span>Protótipo</span><nav aria-label="Telas do protótipo"><a href="#inicio">Site</a><a href="#criar">Primeiro acesso</a><a href="#painel">Painel</a><a href="#editor">Editor</a><a href="#loja">Loja pronta</a></nav><button class="iq" id="tema" aria-label="Alternar modo claro e escuro"></button></div>
+<div id="app"><p style="padding:40px">Carregando o protótipo...</p></div>
+<div id="avisos" popover="manual" role="status" aria-live="polite"></div>
+<noscript>Este protótipo precisa de JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

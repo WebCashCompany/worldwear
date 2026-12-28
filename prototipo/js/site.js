@@ -1,0 +1,44 @@
+// Site público da Cashwear.
+import { $, $$, esc, real, ico, E, MODELOS, novaLoja, slug, slugInvalido, DOMINIO, PLANO, parcela, totalAno, devolucao, salvar, menosMovimento, temWebGL } from './dados.js';
+import { miniatura } from './mini.js';
+let digitado = '';
+export function montar(app) {
+  const meses = Array.from({ length: 12 }, (_, i) => i + 1), limpar = []; const max = PLANO.cheio;
+  app.innerHTML = `
+  <header class="topo"><a class="marca dis" href="#inicio">cashwear</a><nav aria-label="Seções"><a href="#modelos">Modelos</a><a href="#preco">Preço</a><a href="#duvidas">Dúvidas</a><a href="#painel">Entrar</a></nav><a class="bt p" href="#criar">Criar loja</a></header>
+  <section class="abre"><div id="arara"><img class="foto-arara" src="fotos/grupo-1.webp" alt="Jaqueta, vestido, camiseta e calça à venda"></div>
+    <div class="abre-t"><h1 class="dis">Sua marca na roupa, na loja e no endereço.</h1>
+    <form id="f-nome"><label for="nome-loja">Digite o nome da sua loja e veja na camiseta</label><div class="campo-loja"><input id="nome-loja" maxlength="24" autocomplete="off" placeholder="Brumodas" value="${esc(digitado)}"><button class="bt verm">Criar minha loja</button></div><p class="ender" id="ender" aria-live="polite"></p></form></div></section>
+  <section class="banda" id="modelos"><div class="miolo"><h2 class="dis t2">Escolha um modelo e mude o que quiser</h2><div class="modelos"><div class="lista-m" role="tablist" aria-label="Modelos de loja">${Object.entries(MODELOS).filter(([k]) => k !== 'zero').map(([k, m], i) => `<button role="tab" data-m="${k}" aria-selected="${!i}"><b>${m.nome}${m.trid ? '<small>3D</small>' : ''}</b><span>${m.frase}</span></button>`).join('')}</div><div class="moldura" id="mold"><a class="bt" href="#loja" id="abrir-m">Abrir esta loja</a></div></div></div></section>
+  <section class="banda vermelho"><div class="miolo editar"><div><h2 class="dis t2">Mande o logo. A loja veste as cores dele.</h2><p>O editor lê o logo, sugere as cores e avisa quando um texto fica difícil de ler. Você muda fontes, seções e fotos vendo o resultado na hora.</p><div class="pintar" role="group" aria-label="Testar cores">${[['#b3245e', 'Pink'], ['#0b5d57', 'Verde petróleo'], ['#2b4bf2', 'Azul'], ['#c2410c', 'Laranja'], ['#4c2a85', 'Roxo'], ['#26222a', 'Preto']].map(([c, n], i) => `<button data-cor="${c}" style="--c:${c}" aria-label="${n}" aria-pressed="${!i}"></button>`).join('')}</div></div><div class="moldura" id="mold2"></div></div></section>
+  <section class="banda"><div class="miolo"><h2 class="dis t2">Vendeu, imprimiu, enviou</h2><ol class="passos"><li><b>O cliente paga</b><p>Pix ou cartão, direto na sua conta de pagamento.</p></li><li><b>A etiqueta sai</b><p>Você gera pelo painel, com a sua conta do SuperFrete.</p></li><li><b>Você posta</b><p>Leva o pacote com a etiqueta já colada.</p></li><li><b>Ele acompanha</b><p>O código de rastreio vai para o cliente.</p></li></ol></div></section>
+  <section class="banda preco" id="preco"><div class="miolo"><div><h2 class="dis t2">Um plano, com tudo dentro</h2>
+    <div class="barras" role="img" aria-label="Meses 1 a 3: ${real(PLANO.entrada)}. Meses 4 a 12: ${real(PLANO.cheio)}. Depois: ${real(PLANO.depois)}.">${meses.map(m => `<i class="${m <= 3 ? 'en' : ''}" style="--h:${parcela(m) / max * 100}"></i>`).join('')}<i class="dp" style="--h:${PLANO.depois / max * 100}"></i></div>
+    <div class="barras-l"><div><b>${real(PLANO.entrada)}</b>meses 1 a 3</div><div><b>${real(PLANO.cheio)}</b>meses 4 a 12</div><div><b>${real(PLANO.depois)}</b>depois</div></div>
+    <p class="total">Total no primeiro ano: <b>${real(totalAno())}</b>. O valor começa baixo e a diferença volta nas parcelas seguintes. Nenhuma comissão por venda.</p><p style="margin-top:22px"><a class="bt verm" href="#criar">Criar minha loja</a></p></div>
+    <div class="tira"><span class="marca dis">cashwear</span><h3>Composição</h3><ul><li><b>5</b>modelos prontos, ou comece do zero</li><li><b>3D</b>peças que giram e trocam de cor</li><li><b>1</b>endereço em ${DOMINIO}</li><li><b>0%</b>de comissão sobre as suas vendas</li><li><b>Frete</b>calculado pelo CEP, com etiqueta pelo SuperFrete</li></ul><h3 style="margin-top:24px">À parte</h3><ul><li><b>${real(PLANO.dominioNovo).replace(',00', '')}</b>por ano, domínio próprio novo</li><li><b>${real(PLANO.dominioProprio).replace(',00', '')}</b>uma vez, para ligar um domínio que você já tem</li></ul></div></div></section>
+  <section class="banda duvidas" id="duvidas"><div class="miolo"><h2 class="dis t2">Dúvidas</h2><div>
+   <details><summary>E se eu sair antes de 12 meses?${ico('desce')}</summary><p>Você devolve só o que falta do desconto da entrada. Quanto mais tempo ficar, menor o valor: ${real(devolucao(3))} após o 3º mês, ${real(devolucao(6))} após o 6º, ${real(devolucao(9))} após o 9º e nada após o 12º.</p></details>
+   <details><summary>Preciso ter CNPJ?${ico('desce')}</summary><p>Não. Você pode abrir a loja com CPF ou com um CNPJ ativo.</p></details>
+   <details><summary>Vende só roupa?${ico('desce')}</summary><p>Não. Os modelos nasceram para moda, mas as variações são livres: tamanho, voltagem, peso ou o que o seu produto precisar.</p></details>
+   <details><summary>Posso usar meu próprio domínio?${ico('desce')}</summary><p>Sim. O domínio fica no seu nome. Um novo custa ${real(PLANO.dominioNovo)} por ano. Se você já tem um, a ligação custa ${real(PLANO.dominioProprio)}, uma única vez.</p></details>
+   <details><summary>Quais taxas existem além da mensalidade?${ico('desce')}</summary><p>A tarifa do serviço de pagamento, cobrada por ele em cada venda, e o frete das etiquetas que você emitir.</p></details></div></div></section>
+  <footer class="pe"><div class="miolo"><a class="marca dis" href="#inicio">cashwear</a><p>Protótipo para aprovação. Lojas, clientes, pedidos e fretes mostrados são exemplos. Nenhum pagamento é cobrado.</p></div></footer>`;
+  const inp = $('#nome-loja', app), nomeAtual = () => inp.value.trim() || 'Brumodas'; let arara = null, vivo = true, m1, m2, modelo = 'essencial';
+  const loja = (m, n) => ({ ...novaLoja(m, n) }); let l1 = loja(modelo, nomeAtual()), l2 = { ...loja('vitrine', nomeAtual()), cor: '#b3245e' };
+  const ender = () => { const s = slug(nomeAtual()), er = inp.value && slugInvalido(s); $('#ender', app).innerHTML = er ? esc(er) : `Seu endereço: <b>${esc(s)}.${DOMINIO}</b>`; }; ender();
+  m1 = miniatura($('#mold', app), l1); m2 = miniatura($('#mold2', app), l2, { largura: 1180 });
+  let tm; inp.addEventListener('input', () => { digitado = inp.value; ender(); arara?.nomear(nomeAtual()); clearTimeout(tm); tm = setTimeout(() => { l1 = { ...l1, nome: nomeAtual(), slug: slug(nomeAtual()) }; l2 = { ...l2, nome: nomeAtual(), slug: slug(nomeAtual()) }; m1.atualizar(l1); m2.atualizar(l2); }, 250); });
+  $('#f-nome', app).addEventListener('submit', e => { e.preventDefault(); const er = slugInvalido(slug(nomeAtual())); if (er) { inp.focus(); return; } E.loja = novaLoja(E.loja.modelo || 'essencial', nomeAtual()); salvar(); location.hash = 'criar'; });
+  $('.lista-m', app).addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; modelo = b.dataset.m; $$('[data-m]', app).forEach(x => x.setAttribute('aria-selected', x === b)); l1 = loja(modelo, nomeAtual()); m1.atualizar(l1); });
+  $('#abrir-m', app).addEventListener('click', () => { E.publicada = loja(modelo, nomeAtual()); salvar(); });
+  $('.pintar', app).addEventListener('click', e => { const b = e.target.closest('[data-cor]'); if (!b) return; $$('[data-cor]', app).forEach(x => x.setAttribute('aria-pressed', x === b)); l2 = { ...l2, cor: b.dataset.cor }; m2.atualizar(l2, { soEstilo: true }); });
+  if (temWebGL()) import('./arara.js').then(async a => {
+    if (!vivo) return; const el = $('#arara', app); if (!el) return;
+    arara = await a.montarArara(el, { nome: nomeAtual(), parado: menosMovimento(), pecas: [
+      { peca: 'camiseta', cor: '#fbf7f5', estampa: '#d9122a', cores: ['#d9122a', '#3a0717', '#fbf7f5'], giro: -.12 }, { peca: 'vestido', cor: '#d9122a', cores: ['#3a0717', '#2b4bf2', '#d9122a'] }, { peca: 'jaqueta', cor: '#3a0717', cores: ['#5e6448', '#26222a', '#3a0717'], giro: .3 }, { peca: 'saia', cor: '#fbe3ea', cores: ['#d9122a', '#b7a3d6', '#fbe3ea'], giro: .2 },
+      { peca: 'bolsa', cor: '#d9122a', estampa: '#ffffff', cores: ['#2b4bf2', '#3a0717', '#d9122a'], giro: -.22 }, { peca: 'calca', cor: '#6d86ab', cores: ['#3a0717', '#d8c7ac', '#6d86ab'], giro: .25 }, { peca: 'moletom', cor: '#f7f1f3', estampa: '#3a0717', cores: ['#d9122a', '#a9a8ad', '#f7f1f3'], giro: -.2 }, { peca: 'regata', cor: '#b7a3d6', cores: ['#fbf7f5', '#d9122a', '#b7a3d6'], giro: .3 }] });
+    if (!vivo) return arara.destruir(); $('.foto-arara', el)?.remove();
+  }).catch(e => console.warn('Arara 3D indisponível', e));
+  return () => { vivo = false; arara?.destruir(); m1.destruir(); m2.destruir(); };
+}
