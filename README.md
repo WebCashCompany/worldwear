@@ -31,6 +31,21 @@ Feita com TypeScript, Node.js, Next.js, Supabase (dados e login) e Cloudflare R2
 
 Para atualizar depois, baixe a versão nova e rode o mesmo comando do passo 5.
 
+## Para o Supabase grátis não pausar
+
+O Supabase pausa projetos grátis com pouca atividade em 7 dias. Há duas proteções:
+
+- **O próprio sistema**, quando está no ar, consulta o banco a cada minuto.
+- **O GitHub** consulta o banco 4 vezes por dia, mesmo com o servidor desligado (`.github/workflows/sinal-supabase.yml`).
+
+Para ligar a do GitHub:
+
+1. O arquivo precisa estar na branch `main`. O GitHub só roda agendamentos dela.
+2. No repositório, abra **Settings > Secrets and variables > Actions** e crie `SUPABASE_URL` e `SUPABASE_CHAVE_PUBLICA`.
+3. Em **Actions > Sinal para o Supabase**, clique em **Run workflow** para testar.
+
+Em repositório público, o GitHub desliga agendamentos após 60 dias sem atividade no código. Se isso acontecer, ligue de novo na mesma tela. No plano Pro, o Supabase não pausa e este arquivo pode ser apagado.
+
 ## Cuidados
 
 - O arquivo `.env` tem as chaves do sistema. Ele nunca vai para o GitHub.

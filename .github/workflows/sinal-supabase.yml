@@ -1,0 +1,36 @@
+# Consulta o banco 4 vezes por dia para o Supabase grátis não pausar o projeto.
+# Precisa de dois segredos no GitHub: SUPABASE_URL e SUPABASE_CHAVE_PUBLICA.
+name: Sinal para o Supabase
+
+on:
+  schedule:
+    - cron: '17 3,9,15,21 * * *' # horário UTC: 0h17, 6h17, 12h17 e 18h17 em São Paulo
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sinal-supabase
+
+jobs:
+  sinal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar o banco
+        env:
+          ENDERECO: ${{ secrets.SUPABASE_URL }}
+          CHAVE: ${{ secrets.SUPABASE_CHAVE_PUBLICA }}
+        run: |
+          if [ -z "$ENDERECO" ] || [ -z "$CHAVE" ]; then
+            echo "::warning::Faltam os segredos SUPABASE_URL e SUPABASE_CHAVE_PUBLICA. Nada foi consultado."
+            exit 0
+          fi
+          for i in 1 2 3; do
+            r=$(curl -sS --fail-with-body --max-time 30 --retry 4 --retry-delay 10 --retry-all-errors \
+              -X POST "${ENDERECO%/}/rest/v1/rpc/sinal" \
+              -H "apikey: $CHAVE" -H "Content-Type: application/json" -d '{}') || { echo "::error::O banco não respondeu: $r"; exit 1; }
+            [ "$r" = "true" ] || { echo "::error::Resposta inesperada: $r"; exit 1; }
+            echo "Consulta $i: o banco respondeu."
+            sleep 2
+          done
