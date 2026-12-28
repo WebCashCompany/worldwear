@@ -6,9 +6,9 @@ export { THREE };
 const cache = new Map();
 export function carregarPeca(nome) {
   if (!cache.has(nome)) cache.set(nome, (async () => {
-    const r = await fetch(new URL(`../pecas/${nome}.bin`, import.meta.url));
+    const r = await fetch(new URL(`../pecas/${nome}.json`, import.meta.url));
     if (!r.ok) throw new Error(`Peça 3D não encontrada: ${nome}`);
-    const buf = await r.arrayBuffer(), dv = new DataView(buf);
+    const [t] = await r.json(), buf = Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer, dv = new DataView(buf);
     const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true);
     const a = [0, 1, 2].map(i => dv.getFloat32(8 + i * 4, true)), b = [0, 1, 2].map(i => dv.getFloat32(20 + i * 4, true));
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ao = new Float32Array(nv);
