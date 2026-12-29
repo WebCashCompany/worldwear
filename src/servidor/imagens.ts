@@ -28,11 +28,14 @@ export async function ler(chave: string): Promise<BodyInit | null> {
   return readFile(join(/*turbopackIgnore: true*/ PASTA, chave)).then(b => new Uint8Array(b)).catch(() => null);
 }
 
+export async function temEspaco(loja: string) {
+  const { count } = await banco().from('imagens').select('chave', { count: 'exact', head: true }).eq('loja_id', loja);
+  if ((count || 0) >= LIMITE_IMAGENS) throw new Aviso('A loja chegou ao limite de fotos. Fale com o suporte da Cashwear.');
+}
 /** Recebe a foto, confere se é imagem de verdade, tira localização e outros dados, reduz e guarda em dois tamanhos. */
 export async function guardarImagem(loja: string, arquivo: File, uso: 'foto' | 'logo') {
   if (arquivo.size > 15 * 1024 * 1024) throw new Aviso('A foto passa de 15 MB. Escolha uma menor.');
-  const { count } = await banco().from('imagens').select('chave', { count: 'exact', head: true }).eq('loja_id', loja);
-  if ((count || 0) >= LIMITE_IMAGENS) throw new Aviso('A loja chegou ao limite de fotos. Fale com o suporte da Cashwear.');
+  await temEspaco(loja);
   const bruto = Buffer.from(await arquivo.arrayBuffer());
   const reduz = (lado: number, q: number) => sharp(bruto, { limitInputPixels: 60_000_000, failOn: 'error' }).rotate().resize(lado, lado, { fit: 'inside', withoutEnlargement: true }).webp({ quality: q }).toBuffer();
   let g: Buffer, p: Buffer;
@@ -41,6 +44,10 @@ export async function guardarImagem(loja: string, arquivo: File, uso: 'foto' | '
     if (!['jpeg', 'png', 'webp', 'heif', 'gif', 'svg', 'tiff', 'avif'].includes(m.format || '')) throw 0;
     [g, p] = [await reduz(uso === 'logo' ? 480 : 1500, 82), await reduz(uso === 'logo' ? 240 : 560, 78)];
   } catch { throw new Aviso('Não foi possível ler esta foto. Use JPG, PNG ou WebP.'); }
+  return guardarPar(loja, g, p);
+}
+/** Guarda a versão grande e a pequena com o mesmo nome. */
+export async function guardarPar(loja: string, g: Buffer, p: Buffer) {
   const c = await config(), id = randomUUID(), chave = `lojas/${loja}/${id}-g.webp`;
   await Promise.all([gravar(chave, g, c), gravar(`lojas/${loja}/${id}-p.webp`, p, c)]);
   await certo(banco().from('imagens').insert({ chave, loja_id: loja, bytes: g.length + p.length }).select('chave'));

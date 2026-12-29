@@ -6,7 +6,7 @@ import { config } from '@/servidor/config';
 import { usuario } from '@/servidor/sessao';
 import { Icone } from '@/ui/icone';
 import { BotaoTema } from '@/ui/tema';
-import { Abertura, Modelos, Pintar, ProvedorNome } from './vitrine';
+import { Abertura, Modelos, Pintar, ProvedorNome, Provador } from './vitrine';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 export default async function Site() {
@@ -20,9 +20,9 @@ export default async function Site() {
     ['Quais taxas existem além da mensalidade?', 'A tarifa do Mercado Pago, cobrada por ele em cada venda, e o frete das etiquetas que você emitir. A Cashwear não cobra comissão.']];
   return (
     <ProvedorNome>
-      <header className="topo"><Link className="marca dis" href="/">cashwear</Link><nav aria-label="Seções"><a href="#modelos">Modelos</a><a href="#preco">Preço</a><a href="#duvidas">Dúvidas</a><Link href={u ? '/painel' : '/entrar'}>{u ? 'Meu painel' : 'Entrar'}</Link></nav><BotaoTema /><Link className="bt p" href={u ? '/painel' : '/criar-conta'}>{u ? 'Abrir painel' : 'Criar loja'}</Link></header>
-      <Abertura logado={!!u} />
+      <Abertura logado={!!u}><header className="topo"><Link className="marca dis" href="/">cashwear</Link><nav aria-label="Seções"><a href="#modelos">Modelos</a><a href="#preco">Preço</a><a href="#duvidas">Dúvidas</a><Link href={u ? '/painel' : '/entrar'}>{u ? 'Meu painel' : 'Entrar'}</Link></nav><BotaoTema /><Link className="bt p" href={u ? '/painel' : '/criar-conta'}>{u ? 'Abrir painel' : 'Criar loja'}</Link></header></Abertura>
       <section className="banda" id="modelos"><div className="miolo"><h2 className="dis t2">Escolha um modelo e mude o que quiser</h2><Modelos /></div></section>
+      <section className="banda prova"><div className="miolo"><h2 className="dis t2">A peça gira, troca de cor e leva a sua marca</h2><p>Camiseta, vestido, calça, bolsa e mais, em 3D, dentro da página do produto. Toque nas peças para experimentar.</p></div><Provador /></section>
       <section className="banda vermelho"><Pintar /></section>
       <section className="banda"><div className="miolo"><h2 className="dis t2">Vendeu, imprimiu, enviou</h2><ol className="passos"><li><b>O cliente paga</b><p>Pix ou cartão, direto na sua conta.</p></li><li><b>A etiqueta sai</b><p>Você gera pelo painel, com a sua conta do SuperFrete.</p></li><li><b>Você posta</b><p>Leva o pacote com a etiqueta já colada.</p></li><li><b>Ele acompanha</b><p>O código de rastreio vai para o cliente.</p></li></ol></div></section>
       <section className="banda preco" id="preco"><div className="miolo"><div><h2 className="dis t2">Um plano, com tudo dentro</h2>

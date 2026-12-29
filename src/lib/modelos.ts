@@ -5,16 +5,19 @@ export type TipoSecao = 'aviso' | 'capa' | 'categorias' | 'produtos' | 'destaque
 export type Secao = {
   id: string; tipo: TipoSecao;
   titulo?: string; texto?: string; botao?: string;
-  variante?: 'foto' | 'editorial' | 'drop' | 'podio' | 'mosaico';
+  variante?: 'viva' | 'foto' | 'editorial' | 'drop' | 'podio' | 'mosaico';
+  tons?: Record<string, { campo: string; letra: string }>; cores?: 'peca' | 'loja';
   imagem?: string; produto?: string | null; lista?: string[]; fim?: string | null;
-  qtd?: number; estilo?: 'simples' | 'alto' | 'bloco' | 'compacto'; filtros?: boolean; inicio?: number;
+  qtd?: number; estilo?: 'viva' | 'simples' | 'alto' | 'bloco' | 'compacto'; filtros?: boolean; inicio?: number;
 };
 export type Tema = 'claro' | 'escuro' | 'auto';
 export type ConfigLoja = {
   nome: string; modelo: string; tema: Tema; cor: string | null; fonte: string; canto: number;
   cab: 'centro' | 'linha' | 'busca'; logo: string | null; secoes: Secao[];
 };
-export type Cor = { nome: string; hex: string; fotos: string[] };
+/** Peça sem o fundo da foto. `de` é a foto de origem e `caixa` é onde o recorte fica dentro dela (x, y, largura e altura, de 0 a 1). */
+export type Recorte = { src: string; de: string; r: number; pe: boolean; corta: boolean; tom: string; caixa: [number, number, number, number] };
+export type Cor = { nome: string; hex: string; fotos: string[]; recorte?: Recorte | null };
 export type Produto = {
   id: string; slug: string; nome: string; categoria: string; descricao: string;
   preco: number; preco_antigo: number | null; peso: number;
@@ -49,6 +52,14 @@ type Paleta = { fundo: string; sup: string; texto: string; cor: string };
 type Modelo = { nome: string; frase: string; trid: boolean; fonte: string; canto: number; cab: ConfigLoja['cab']; tema: Tema; cor: string; claro: Paleta; escuro: Paleta; secoes: Omit<Secao, 'id'>[] };
 
 export const MODELOS: Record<string, Modelo> = {
+  viva: {
+    nome: 'Capa viva', frase: 'Capa de revista que se mexe: o nome gigante atrás da peça e uma cor para cada uma.', trid: false, fonte: 'onest', canto: 0, cab: 'linha', tema: 'claro', cor: '#17151a',
+    claro: { fundo: '#ffffff', sup: '#f1f0f3', texto: '#17151a', cor: '#17151a' }, escuro: { fundo: '#131216', sup: '#232127', texto: '#f6f4f8', cor: '#f6f4f8' },
+    secoes: [
+      { tipo: 'capa', variante: 'viva', titulo: '', botao: 'Comprar', lista: [], cores: 'peca' },
+      { tipo: 'produtos', titulo: 'Novidades', qtd: 6, estilo: 'viva' }, { tipo: 'categorias', titulo: 'Compre por categoria' }, { tipo: 'beneficios' },
+      { tipo: 'novidades', titulo: 'Receba as novidades', texto: 'Avisamos quando chegar coleção nova.' }],
+  },
   essencial: {
     nome: 'Essencial', frase: 'Loja simples e direta, a mais leve de todas.', trid: false, fonte: 'outfit', canto: 10, cab: 'centro', tema: 'claro', cor: '#b3245e',
     claro: { fundo: '#ffffff', sup: '#f8eef1', texto: '#2b1a21', cor: '#b3245e' }, escuro: { fundo: '#1c1317', sup: '#2b1e24', texto: '#f9edf1', cor: '#f07ba6' },
@@ -95,7 +106,7 @@ export const MODELOS: Record<string, Modelo> = {
   },
 };
 export const TIPOS: Record<TipoSecao, string> = { aviso: 'Aviso no topo', capa: 'Capa', categorias: 'Categorias', produtos: 'Produtos', destaque: 'Imagem com texto', faixa: 'Frase grande', beneficios: 'Vantagens', novidades: 'Cadastro de e-mail' };
-export const VARIANTES = { foto: 'Foto', editorial: 'Editorial', drop: 'Lançamento em 3D', podio: 'Salão em 3D', mosaico: 'Mosaico de categorias' } as const;
+export const VARIANTES = { viva: 'Capa viva', foto: 'Foto', editorial: 'Editorial', drop: 'Lançamento em 3D', podio: 'Salão em 3D', mosaico: 'Mosaico de categorias' } as const;
 export const FOTOS_PRONTAS = [['/fotos/grupo-1.webp', 'Quatro peças'], ['/fotos/look-1.webp', 'Look com calça e bolsa'], ['/fotos/look-2.webp', 'Look com moletom'], ['/fotos/look-3.webp', 'Look com saia'], ['/fotos/vestido-vermelho.webp', 'Vestido vermelho'], ['/fotos/jaqueta-verde.webp', 'Jaqueta'], ['/fotos/camiseta-estampada.webp', 'Camiseta estampada'], ['/fotos/bolsa-cru.webp', 'Bolsa']];
 
 export function novaSecao(tipo: TipoSecao, id: string): Secao {
@@ -137,5 +148,20 @@ export const EXEMPLOS: Produto[] = [
   ex(9, 'Bolsa tote de lona', 'Acessórios', 'bolsa', 9990, ['cru', 'vermelho'], ['Único'], 420, 'Bolsa grande de lona firme, com duas alças de ombro.'),
   { ...ex(10, 'Camiseta Pôr do sol', 'Blusas', 'camiseta', 8990, ['branco'], L, 220, 'Camiseta oversized com estampa frontal.'), cores: [{ nome: 'Branco', hex: '#f3f0ec', fotos: ['/fotos/camiseta-estampada.webp', '/fotos/camiseta-estampada-2.webp'] }], estampa3d: '/fotos/estampa-sol.webp' },
 ];
+/** Peças de exemplo da Capa viva, já recortadas. Fotos do Unsplash (veja o README). */
+const viva = (n: number, k: string, id: number, nome: string, categoria: string, preco: number, cor: string, tom: string, peso: number, descricao: string, r: Omit<Recorte, 'src' | 'de'>): Produto => ({
+  ...ex(20 + n, nome, categoria, k, preco, ['preto'], L, peso, descricao), id: `exemplo-${k}${id}`, peca3d: null, estoque: Object.fromEntries(L.map((t, i) => [chaveEstoque(cor, t), 3 + ((n + i) % 5)])),
+  cores: [{ nome: cor, hex: tom, fotos: [`/fotos/viva-${k}.webp`], recorte: { src: `/fotos/viva-${k}-r.webp`, de: `/fotos/viva-${k}.webp`, ...r } }],
+});
+export const EXEMPLOS_VIVA: Produto[] = [
+  viva(1, 'casaco', 7, 'Casaco Babado', 'Casacos', 45990, 'Preto', '#2b2628', 780, 'Casaco de lã com babado no fecho e botões de pérola.', { r: 0.4344, pe: true, corta: false, tom: '#332c2f', caixa: [0.22049, 0.145, 0.57906, 0.855] }),
+  viva(2, 'conjunto', 3, 'Conjunto Sol', 'Conjuntos', 28990, 'Amarelo', '#f0b400', 690, 'Moletom curto com capuz e calça com punho.', { r: 0.3314, pe: false, corta: false, tom: '#d58f04', caixa: [0.33103, 0.05714, 0.4002, 0.87286] }),
+  viva(3, 'macacao', 13, 'Macacão Petróleo', 'Macacões', 32990, 'Petróleo', '#01718e', 520, 'Macacão frente única com lapela de cetim e bolsos.', { r: 0.5487, pe: true, corta: false, tom: '#01718e', caixa: [0.00673, 0.06786, 0.80359, 0.93214] }),
+  viva(4, 'pantalona', 8, 'Pantalona Risca', 'Calças', 25990, 'Preto', '#14201b', 480, 'Pantalona de cintura alta com risca branca.', { r: 0.8088, pe: false, corta: false, tom: '#030c09', caixa: [0.1123, 0.31214, 0.82353, 0.68] }),
+  viva(5, 'blazer', 9, 'Blazer Camel', 'Casacos', 39990, 'Caramelo', '#b97f52', 720, 'Blazer de lã com dois botões e bolsos com aba.', { r: 0.6449, pe: true, corta: false, tom: '#d4d1ce', caixa: [0.06538, 0.06071, 0.9089, 0.93929] }),
+  viva(6, 'vestido', 5, 'Vestido Nuvem', 'Vestidos', 34990, 'Rosa', '#e3c3d2', 560, 'Vestido de tule com poás e mangas bufantes.', { r: 0.6713, pe: true, corta: true, tom: '#d4c8d6', caixa: [0, 0.13286, 0.8754, 0.86714] }),
+];
+/** Peças de exemplo que combinam com o modelo. */
+export const exemplosDe = (c: Pick<ConfigLoja, 'secoes'>) => (c.secoes.some(s => s.variante === 'viva' || s.estilo === 'viva') ? EXEMPLOS_VIVA : EXEMPLOS);
 export const REGRAS_EXEMPLO: Regras = { gratis: 29900, pix: 5 };
 export const enderecoLoja = (nome: string) => slugLoja(nome) || 'sualoja';

@@ -9,15 +9,19 @@ export const cor = z.string().regex(/^#[0-9a-f]{6}$/i);
 /** Só imagens do próprio sistema: as prontas ou as enviadas pela loja. */
 export const imagem = z.string().max(200).regex(/^\/(fotos\/[\w-]+\.(webp|svg)|imagens\/lojas\/[0-9a-f-]{36}\/[0-9a-f-]{36}-g\.webp)$/);
 
+const fracao = z.number().min(-0.01).max(1.01);
+export const esquemaRecorte = z.object({ src: imagem, de: imagem, r: z.number().min(0.02).max(50), pe: z.boolean(), corta: z.boolean(), tom: cor, caixa: z.tuple([fracao, fracao, fracao, fracao]) });
+
 export const esquemaConfig = z.object({
   nome: txt(24, 1), modelo: z.enum(chaves(MODELOS)), tema: z.enum(['claro', 'escuro', 'auto']), cor: cor.nullable(),
   fonte: z.enum(chaves(FONTES)), canto: z.number().int().min(0).max(28), cab: z.enum(['centro', 'linha', 'busca']), logo: imagem.nullable(),
   secoes: z.array(z.object({
     id: z.string().regex(/^[\w-]{1,24}$/), tipo: z.enum(['aviso', 'capa', 'categorias', 'produtos', 'destaque', 'faixa', 'beneficios', 'novidades']),
     titulo: z.string().max(90).optional(), texto: z.string().max(400).optional(), botao: z.string().max(30).optional(),
-    variante: z.enum(['foto', 'editorial', 'drop', 'podio', 'mosaico']).optional(), imagem: imagem.optional(),
+    variante: z.enum(['viva', 'foto', 'editorial', 'drop', 'podio', 'mosaico']).optional(), imagem: imagem.optional(),
     produto: z.string().max(40).nullable().optional(), lista: z.array(z.string().max(40)).max(8).optional(), fim: z.iso.datetime().nullable().optional(),
-    qtd: z.number().int().min(1).max(40).optional(), estilo: z.enum(['simples', 'alto', 'bloco', 'compacto']).optional(), filtros: z.boolean().optional(), inicio: z.number().int().min(0).max(40).optional(),
+    qtd: z.number().int().min(1).max(40).optional(), estilo: z.enum(['viva', 'simples', 'alto', 'bloco', 'compacto']).optional(), filtros: z.boolean().optional(), cores: z.enum(['peca', 'loja']).optional(),
+    tons: z.record(z.string().max(40), z.object({ campo: cor, letra: cor })).refine(o => Object.keys(o).length <= 40).optional(), inicio: z.number().int().min(0).max(40).optional(),
   })).max(30),
 });
 
@@ -42,7 +46,7 @@ export const esquemaProduto = z.object({
   preco: z.number().int().min(1).max(99999999), preco_antigo: z.number().int().max(99999999).nullable(),
   peso: z.number().int().min(1).max(30000), comprimento: z.number().int().min(1).max(100), largura: z.number().int().min(1).max(100), altura: z.number().int().min(1).max(100),
   nome_cor: txt(20, 1), nome_tam: txt(20, 1), tamanhos: z.array(txt(20, 1)).min(1).max(20),
-  cores: z.array(z.object({ nome: txt(30, 1).refine(s => !s.includes('|')), hex: cor, fotos: z.array(imagem).max(8) })).min(1).max(20),
+  cores: z.array(z.object({ nome: txt(30, 1).refine(s => !s.includes('|')), hex: cor, fotos: z.array(imagem).max(8), recorte: esquemaRecorte.nullish() })).min(1).max(20),
   peca3d: z.enum(chaves(PECAS_3D)).nullable(), estampa3d: imagem.nullable(),
   estoque: z.array(z.object({ cor: txt(30, 1), tam: txt(20, 1), qtd: z.number().int().min(0).max(99999), antes: z.number().int().min(0).max(99999) })).max(400),
 }).refine(p => !p.preco_antigo || p.preco_antigo > p.preco, { path: ['preco_antigo'], message: 'O preço antigo precisa ser maior que o atual.' })

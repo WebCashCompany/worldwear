@@ -1,0 +1,9 @@
+{
+  "name": "cashwear-recorte",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tira o fundo das fotos para a Capa viva",
+  "scripts": { "start": "node servidor.mjs" },
+  "dependencies": { "onnxruntime-node": "^1.27.0", "sharp": "^0.35.6" }
+}

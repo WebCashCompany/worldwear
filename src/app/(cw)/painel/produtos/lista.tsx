@@ -11,7 +11,7 @@ import { excluirProduto, lerProduto, mostrarProduto } from '../acoes';
 import { Cab } from '../partes';
 import { Folha } from './folha';
 
-export function Lista({ produtos, novo }: { produtos: Produto[]; novo: boolean }) {
+export function Lista({ produtos, novo, viva }: { produtos: Produto[]; novo: boolean; viva: boolean }) {
   const r = useRouter(), [busca, setBusca] = useState(''), [cat, setCat] = useState(''), [aberto, setAberto] = useState<Produto | 'novo' | null>(novo ? 'novo' : null), [muda, setMuda] = useState<Record<string, boolean>>({}), [rodando, rodar] = useAcao(), [ate, setAte] = useState(60);
   const cats = useMemo(() => [...new Set(produtos.map(p => p.categoria))].sort((a, b) => a.localeCompare(b)), [produtos]), n = (s: string) => semAcento(s).toLowerCase();
   const l = produtos.filter(p => (!cat || p.categoria === cat) && (!busca || n(p.nome).includes(n(busca))));
@@ -28,6 +28,6 @@ export function Lista({ produtos, novo }: { produtos: Produto[]; novo: boolean }
             <tr key={p.id}><td><Img src={foto(p)} tam="60px" /></td><td><button className="nome" onClick={() => abrir(p.id)} disabled={rodando}>{p.nome}</button><small>{p.cores.length} {p.cores.length > 1 ? 'opções' : 'opção'}, {p.tamanhos.join(' ')}</small></td><td className="oc">{p.categoria}</td><td className="num">{real(p.preco)}</td><td className="num oc"><span className={q <= 3 ? 'baixo' : ''}>{q}{q === 0 ? ', esgotado' : q <= 3 ? ', repor' : ''}</span></td><td><Chave ligada={on} rotulo={`Mostrar ${p.nome} na loja`} onClick={() => liga(p)} /></td><td className="oc"><button className="iq" onClick={() => apaga(p)} aria-label={`Excluir ${p.nome}`}><Icone n="lixo" /></button></td></tr>); })}
             {!l.length && <tr><td colSpan={7} style={{ padding: '32px 0' }}>Nenhum produto encontrado.</td></tr>}</tbody></table>
         {l.length > ate && <p style={{ marginTop: 18 }}><button className="bt vaz" onClick={() => setAte(ate + 100)}>Mostrar mais</button></p>}</>}
-      {aberto && <Folha key={aberto === 'novo' ? 'novo' : aberto.id} produto={aberto === 'novo' ? null : aberto} categorias={cats} fechar={fecha} />}</>
+      {aberto && <Folha key={aberto === 'novo' ? 'novo' : aberto.id} produto={aberto === 'novo' ? null : aberto} categorias={cats} viva={viva} fechar={fecha} />}</>
   );
 }

@@ -10,7 +10,7 @@ await rodar('telas', async () => {
     (async () => { const p = await nova({ ...CELULAR, colorScheme: 'dark' }); await visita(p, 'cel-escuro', site); await entrar(p, l.mail); await visita(p, 'cel-escuro', painel); await visita(p, 'cel-escuro', ['/editor']); })(),
     (async () => { const p = await nova(); await visita(p, 'pc-loja', loja, l.url); const q = await nova(CELULAR); await visita(q, 'cel-loja', loja, l.url); const r = await nova({ ...CELULAR, viewport: { width: 320, height: 640 } }); await visita(r, 'mini-loja', loja, l.url); })(),
     (async () => { const p = await nova(); await entrar(p, a.mail); await visita(p, 'pc', ['/admin', '/admin/sistema', `/admin/lojas/${l.loja.id}`]); const q = await nova(CELULAR); await entrar(q, a.mail); await visita(q, 'cel', ['/admin', '/admin/sistema']); })(),
-    (async () => { const p = await nova(), q = await nova(CELULAR), r = await p.request.get(EN + '/'); conf(r.ok(), 'site'); const ms = [...new Set((await (await p.request.get(EN)).text()).match(/id="aba-(\w+)"/g).map(x => x.slice(8, -1)))]; conf(ms.length === 5, `modelos: ${ms}`); for (const m of ms) { await visita(p, 'pc', [`/demo/${m}`]); await visita(q, 'cel', [`/demo/${m}`]); } })(),
+    (async () => { const p = await nova(), q = await nova(CELULAR), r = await p.request.get(EN + '/'); conf(r.ok(), 'site'); const ms = [...new Set((await (await p.request.get(EN)).text()).match(/id="aba-(\w+)"/g).map(x => x.slice(8, -1)))]; conf(ms.length === 6, `modelos: ${ms}`); for (const m of ms) { await visita(p, 'pc', [`/demo/${m}`]); await visita(q, 'cel', [`/demo/${m}`]); } })(),
   ]);
   conf(!ruins.length, `telas mais largas que o aparelho:\n${ruins.join('\n')}`);
 });

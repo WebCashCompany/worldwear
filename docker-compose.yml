@@ -4,7 +4,15 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
+    environment:
+      RECORTE_URL: http://recorte:7000
     volumes: [imagens:/dados]
+  # Tira o fundo das fotos. Se ele parar, as lojas continuam no ar.
+  recorte:
+    build: ./recorte
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 2
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped

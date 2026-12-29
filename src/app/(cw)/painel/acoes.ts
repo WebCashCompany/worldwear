@@ -3,7 +3,7 @@
 import { refresh } from 'next/cache';
 import { z } from 'zod';
 import { erros, esquemaConfig, esquemaEndereco, esquemaProduto, type EntradaProduto } from '@/lib/esquemas';
-import type { ConfigLoja, Produto } from '@/lib/modelos';
+import type { ConfigLoja, Cor, Produto } from '@/lib/modelos';
 import { chavePix, chavePixValida } from '@/lib/pix';
 import { DOMINIO, UFS, dataBR, digitos, emailValido, hojeSP, real, semAcento, slugProduto } from '@/lib/regras';
 import { cancelarCobranca } from '@/servidor/asaas';
@@ -16,6 +16,7 @@ import { segredo } from '@/servidor/frete';
 import { esquecerCatalogo, paraProduto } from '@/servidor/loja';
 import { contaMP } from '@/servidor/mercadopago';
 import { mudarPedido, type Pedido } from '@/servidor/pedidos';
+import { recortar } from '@/servidor/recorte';
 import { conta, falha, limitar, type Dominio, type Loja, type Lojista, type Resposta } from '@/servidor/sessao';
 import { SERVICOS, cancelarEnvio, criarEnvio, linkEtiqueta, pagarEnvio, situacaoEnvio, testarToken } from '@/servidor/superfrete';
 
@@ -73,7 +74,8 @@ export const cancelarEtiqueta = async (id: string) => comLoja<object>(async l =>
 const daLoja = (l: Loja, u: string) => !u.startsWith('/imagens/') || u.startsWith(`/imagens/lojas/${l.id}/`);
 export const salvarProduto = async (d: EntradaProduto) => comLoja<{ id: string }>(async l => {
   const v = esquemaProduto.safeParse(d); if (!v.success) return falha('Confira os campos marcados.', erros(v.error));
-  const { id, estoque, ...p } = v.data; if ([...p.cores.flatMap(c => c.fotos), ...(p.estampa3d ? [p.estampa3d] : [])].some(u => !daLoja(l, u))) return falha('Uma das fotos não é desta loja. Envie de novo.');
+  const { id, estoque, ...p } = v.data; p.cores = p.cores.map(c => ({ ...c, recorte: c.recorte && c.fotos.includes(c.recorte.de) ? c.recorte : null }));
+  if ([...p.cores.flatMap(c => [...c.fotos, ...(c.recorte ? [c.recorte.src] : [])]), ...(p.estampa3d ? [p.estampa3d] : [])].some(u => !daLoja(l, u))) return falha('Uma das fotos não é desta loja. Envie de novo.');
   if (new Set(p.tamanhos).size !== p.tamanhos.length || p.tamanhos.some(t => t.includes('|'))) return falha('Confira as opções de tamanho.', { tamanhos: 'Há opções repetidas.' });
   if (!id) { const { count } = await banco().from('produtos').select('id', { count: 'exact', head: true }).eq('loja_id', l.id); if ((count || 0) >= 3000) return falha('A loja chegou a 3.000 produtos. Fale com o suporte.'); }
   const usados = estoque.filter(e => p.cores.some(c => c.nome === e.cor) && p.tamanhos.includes(e.tam)), base = slugProduto(p.nome);
@@ -85,6 +87,13 @@ export const salvarProduto = async (d: EntradaProduto) => comLoja<{ id: string }
 });
 export const mostrarProduto = async (id: string, ativo: boolean) => comLoja<object>(async l => { await certo(banco().from('produtos').update({ ativo: !!ativo }).eq('id', uuid(id)).eq('loja_id', l.id).select('id').single()); esquecerCatalogo(l.id); return { ok: true }; });
 export const excluirProduto = async (id: string) => comLoja<object>(async l => { await certo(banco().from('produtos').delete().eq('id', uuid(id)).eq('loja_id', l.id).select('id')); esquecerCatalogo(l.id); return { ok: true }; });
+/** Tira o fundo da capa de um produto já cadastrado. Usado pelo editor para acertar a loja inteira de uma vez. */
+export const recortarPeca = async (id: string) => comLoja<{ cores: Cor[] }>(async l => {
+  const le = async () => ((await certo(banco().from('produtos').select('cores').eq('id', uuid(id)).eq('loja_id', l.id).single())) as { cores: Cor[] }).cores, alvo = (await le()).find(c => c.fotos.length); if (!alvo) return falha('Este produto não tem foto.');
+  if (!(await limitar('recorte', l.id, 200, 3600))) return falha('Muitos recortes em pouco tempo. Espere alguns minutos.');
+  const recorte = await recortar(l.id, alvo.fotos[0]), cores = (await le()).map(c => (c.fotos.includes(recorte.de) ? { ...c, recorte } : c)); // lê de novo: o produto pode ter mudado enquanto a foto era recortada
+  await certo(banco().from('produtos').update({ cores }).eq('id', id).eq('loja_id', l.id).select('id').single()); esquecerCatalogo(l.id); return { ok: true, cores };
+});
 export const lerProduto = async (id: string) => comLoja<{ produto: Produto }>(async l => { const { data } = await banco().from('produtos').select('*,estoques(cor,tam,qtd)').eq('id', uuid(id)).eq('loja_id', l.id).maybeSingle(); return data ? { ok: true, produto: paraProduto(data) } : falha('Produto não encontrado.'); }, true);
 
 /* ---------- aparência ---------- */

@@ -27,6 +27,8 @@ Feita com TypeScript, Node.js, Next.js, Supabase (dados e login) e Cloudflare R2
    docker compose up -d --build
    ```
 
+   A primeira vez demora mais: baixa o modelo que tira o fundo das fotos (176 MB). Escolha uma VPS com 4 GB de memória ou mais. Ele usa cerca de 1 GB enquanto recorta e devolve quando fica parado.
+
 6. **Administração.** Crie a sua conta em `/criar-conta`, abra `/admin/ativar` e digite o `CODIGO_ADMIN`. Em **Configurações**, preencha empresa, Pix, e-mail e R2.
 
 Para atualizar depois, baixe a versão nova e rode o mesmo comando do passo 5.
@@ -45,6 +47,18 @@ Para ligar a do GitHub:
 3. Em **Actions > Sinal para o Supabase**, clique em **Run workflow** para testar. Fica verde só se o banco respondeu.
 
 Em repositório público, o GitHub desliga agendamentos após 60 dias sem atividade no código. Se isso acontecer, ligue de novo na mesma tela. No plano Pro, o Supabase não pausa e este arquivo pode ser apagado.
+
+## Capa viva e recorte das fotos
+
+No modelo **Capa viva**, o nome da loja aparece em letras gigantes atrás da peça sem fundo, e cada peça tem a sua cor.
+
+- **Tirar o fundo** é automático ao enviar a foto. O serviço fica em `recorte/`, separado do sistema: se ele parar, as lojas continuam no ar e só o recorte fica indisponível. Nada sai do seu servidor.
+- **Corrigir** é feito em **Produtos > Ajustar**, com pincel para apagar, trazer de volta ou contornar.
+- **Lojas que já têm produtos** podem tirar o fundo de todos de uma vez pelo editor.
+- O modelo usado é o [ORMBG](https://huggingface.co/onnx-community/ormbg-ONNX), licença Apache 2.0.
+- As letras vêm da fonte Anybody (licença OFL) e são geradas por `ferramentas/letras.py`.
+
+As fotos `public/fotos/viva-*` são de exemplo, do Unsplash, e mostram pessoas reais. A [licença](https://unsplash.com/license) permite uso comercial, mas não garante autorização de imagem de quem aparece. Troque por fotos suas antes de anunciar. Originais em `images.unsplash.com/photo-` seguido de 1554412933-514a83d2f3c8 (casaco), 1515886657613-9f3515b0c78f (conjunto), 1495385794356-15371f348c31 (macacão), 1509631179647-0177331693ae (pantalona), 1552374196-1ab2a1c593e8 (blazer) e 1581044777550-4cfa60707c03 (vestido).
 
 ## Cuidados
 
@@ -74,4 +88,6 @@ npm run dev
 
 ## Testes
 
-`npm run teste` confere valores, documentos e Pix. Os testes de navegador percorrem o sistema inteiro com serviços de mentira, sem gastar nada: ligue `node testes/servicos-falsos.mjs`, suba o sistema e rode `node testes/cadastro.mjs`, `venda.mjs`, `cartao.mjs`, `painel.mjs`, `servidor.mjs`, `telas.mjs` e, sozinho, `asaas.mjs`.
+`npm run teste` confere valores, documentos e Pix. Os testes de navegador percorrem o sistema inteiro com serviços de mentira, sem gastar nada: ligue `node testes/servicos-falsos.mjs`, suba o sistema e rode `node testes/cadastro.mjs`, `venda.mjs`, `cartao.mjs`, `painel.mjs`, `servidor.mjs`, `telas.mjs`, `viva.mjs` e, sozinho, `asaas.mjs`.
+
+O `viva.mjs` também precisa do recorte ligado: `docker build -t recorte recorte`, `docker run --rm -p 7000:7000 recorte` e `RECORTE_URL=http://127.0.0.1:7000` no `.env.local`.
