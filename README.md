@@ -42,7 +42,7 @@ Para ligar a do GitHub:
 
 1. O arquivo precisa estar na branch `main`. O GitHub só roda agendamentos dela.
 2. No repositório, abra **Settings > Secrets and variables > Actions** e crie `SUPABASE_URL` e `SUPABASE_CHAVE_PUBLICA`.
-3. Em **Actions > Sinal para o Supabase**, clique em **Run workflow** para testar.
+3. Em **Actions > Sinal para o Supabase**, clique em **Run workflow** para testar. Fica verde só se o banco respondeu.
 
 Em repositório público, o GitHub desliga agendamentos após 60 dias sem atividade no código. Se isso acontecer, ligue de novo na mesma tela. No plano Pro, o Supabase não pausa e este arquivo pode ser apagado.
 

@@ -1,5 +1,6 @@
 # Consulta o banco 4 vezes por dia para o Supabase grátis não pausar o projeto.
-# Precisa de dois segredos no GitHub: SUPABASE_URL e SUPABASE_CHAVE_PUBLICA.
+# Precisa de SUPABASE_URL e SUPABASE_CHAVE_PUBLICA em Settings > Secrets and variables > Actions.
+# Servem tanto na aba Secrets quanto na aba Variables. Verde só quando o banco respondeu.
 name: Sinal para o Supabase
 
 on:
@@ -19,13 +20,12 @@ jobs:
     steps:
       - name: Consultar o banco
         env:
-          ENDERECO: ${{ secrets.SUPABASE_URL }}
-          CHAVE: ${{ secrets.SUPABASE_CHAVE_PUBLICA }}
+          ENDERECO: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          CHAVE: ${{ secrets.SUPABASE_CHAVE_PUBLICA || vars.SUPABASE_CHAVE_PUBLICA }}
         run: |
-          if [ -z "$ENDERECO" ] || [ -z "$CHAVE" ]; then
-            echo "::warning::Faltam os segredos SUPABASE_URL e SUPABASE_CHAVE_PUBLICA. Nada foi consultado."
-            exit 0
-          fi
+          [ -n "$ENDERECO" ] || echo "::error::Falta SUPABASE_URL nos segredos do GitHub."
+          [ -n "$CHAVE" ] || echo "::error::Falta SUPABASE_CHAVE_PUBLICA nos segredos do GitHub."
+          [ -n "$ENDERECO" ] && [ -n "$CHAVE" ] || exit 1
           for i in 1 2 3; do
             r=$(curl -sS --fail-with-body --max-time 30 --retry 4 --retry-delay 10 --retry-all-errors \
               -X POST "${ENDERECO%/}/rest/v1/rpc/sinal" \
