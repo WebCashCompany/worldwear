@@ -17,7 +17,7 @@ Feita com TypeScript, Node.js, Next.js, Supabase (dados e login) e Cloudflare R2
 
 ## Colocar no ar na Hostinger
 
-1. **Supabase.** Crie o projeto na região São Paulo e aplique os arquivos de `supabase/migrations`, na ordem.
+1. **Supabase.** O projeto `cashwear` já existe em São Paulo, com as tabelas criadas. As chaves ficam em **Project Settings > API Keys**. Para montar outro, aplique os arquivos de `supabase/migrations`, na ordem.
 2. **VPS.** Contrate uma VPS com Docker e baixe este repositório nela.
 3. **Domínio.** No DNS de `cashwear.com.br`, crie três registros do tipo A apontando para o IP da VPS: `@`, `www` e `*`. O `*` faz todas as lojas funcionarem.
 4. **Configuração.** Copie `.env.example` para `.env` e preencha.
