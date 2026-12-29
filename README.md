@@ -40,11 +40,9 @@ O Supabase pausa projetos grátis com pouca atividade em 7 dias. Há duas prote�
 - **O próprio sistema**, quando está no ar, consulta o banco a cada minuto.
 - **O GitHub** consulta o banco 4 vezes por dia, mesmo com o servidor desligado (`.github/workflows/sinal-supabase.yml`).
 
-Para ligar a do GitHub:
+A do GitHub já está ligada na branch `main`, com o endereço e a chave pública dentro do arquivo. Sem login, essa chave só consegue chamar o sinal: não lê nem altera nada. Se trocar a chave pública no Supabase, troque também no arquivo.
 
-1. O arquivo precisa estar na branch `main`. O GitHub só roda agendamentos dela.
-2. No repositório, abra **Settings > Secrets and variables > Actions** e crie `SUPABASE_URL` e `SUPABASE_CHAVE_PUBLICA`.
-3. Em **Actions > Sinal para o Supabase**, clique em **Run workflow** para testar. Fica verde só se o banco respondeu.
+Para testar, abra **Actions > Sinal para o Supabase** e clique em **Run workflow**. Fica verde só se o banco respondeu.
 
 Em repositório público, o GitHub desliga agendamentos após 60 dias sem atividade no código. Se isso acontecer, ligue de novo na mesma tela. No plano Pro, o Supabase não pausa e este arquivo pode ser apagado.
 
