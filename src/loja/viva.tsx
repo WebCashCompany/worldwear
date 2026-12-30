@@ -34,7 +34,8 @@ export function Viva({ palavra, pecas, botao = 'Comprar', vivo, passeio, real: n
   );
 }
 
-/* ---------- movimento ---------- */
+/* ---------- movimento ----------
+   Com as animações do aparelho desligadas (calmo), nada se mexe sozinho nem desliza: as letras só respondem à pessoa e a peça troca com um esmaecer. */
 type Motor = { ir: (i: number, s?: 1 | -1) => void; reler: () => void; destruir: () => void };
 type Linha = { svg: SVGSVGElement; path: SVGPathElement; t: string; y0: number; alt: number; ew: number; eh: number };
 function criarMotor(el: HTMLDivElement, pecas: PecaViva[], aoTrocar: (i: number) => void, aoTocar: () => void, passeio?: boolean): Motor {
@@ -50,8 +51,8 @@ function criarMotor(el: HTMLDivElement, pecas: PecaViva[], aoTrocar: (i: number)
 
   function passo(t: number) {
     quadro = 0; const dt = Math.min(0.05, (t - antes) / 1000); if (dedo && !pega && onda > 2 && (pulo = !pulo)) { quadro = requestAnimationFrame(passo); return; } antes = t; // no celular parado, metade dos quadros
-    const k = 1 - Math.exp(-dt * 6), sozinho = t - mexeu > 2600; if (sozinho) { const resta = Math.min(1, Math.max(0, (ate - t) / 1500)); mx = 0.5 + Math.sin(t * 0.00055) * 0.42 * resta; my = 0.5 + Math.sin(t * 0.0004) * 0.2 * resta; }
-    const dx = (mx - sx) * k, dy = (my - sy) * k; sx += dx; sy += dy; onda += dt * 1.5; let anda = Math.abs(dx) + Math.abs(dy) > 0.0002 || onda < 1.6 || !!pega;
+    const k = 1 - Math.exp(-dt * 6), sozinho = t - mexeu > 2600; if (sozinho && calmo) { mx = my = 0.5; } else if (sozinho) { const resta = Math.min(1, Math.max(0, (ate - t) / 1500)); mx = 0.5 + Math.sin(t * 0.00055) * 0.42 * resta; my = 0.5 + Math.sin(t * 0.0004) * 0.2 * resta; }
+    const solto = calmo ? 0 : 1, dx = (mx - sx) * k, dy = (my - sy) * k; sx += dx; sy += dy; onda += dt * 1.5; let anda = Math.abs(dx) + Math.abs(dy) > 0.0002 || onda < 1.6 || !!pega;
     for (const l of ls) {
       if (!l.ew || !l.eh) continue; const m = l.t.length, fina = larguraDe(l.t, Array(m).fill(0)), larga = larguraDe(l.t, Array(m).fill(1)), quer = Math.min(larga * 0.92, Math.max(fina * 1.28, (l.ew * l.alt) / l.eh));
       const g = equilibrar(l.t, Array.from({ length: m }, (_, j) => { const c = (j + 0.5) / m, q = lado > 0 ? 1.25 - onda : onda - 0.25; return Math.exp(-(((c - sx) / 0.17) ** 2)) * 0.62 + Math.exp(-(((c - q) / 0.14) ** 2)) * 1; }), quer);
@@ -60,7 +61,7 @@ function criarMotor(el: HTMLDivElement, pecas: PecaViva[], aoTrocar: (i: number)
     for (const f of fotos) {
       const p = f.ativa ? f.para + puxa * 0.6 : f.para, d = (p - f.x) * (1 - Math.exp(-dt * (f.ativa ? 5.2 : 4.2))); f.x += d; if (Math.abs(d) > 0.0004) anda = true;
       if (!f.ativa && Math.abs(f.x) > 1.05) { f.m.style.visibility = 'hidden'; continue; }
-      f.m.style.transform = `translate3d(calc(-50% + ${(f.x * W + (sx - 0.5) * W * 0.03).toFixed(1)}px),${((sy - 0.5) * 10).toFixed(1)}px,0) rotate(${(f.x * 5).toFixed(2)}deg)`;
+      f.m.style.transform = `translate3d(calc(-50% + ${(f.x * W + (sx - 0.5) * W * 0.03 * solto).toFixed(1)}px),${((sy - 0.5) * 10 * solto).toFixed(1)}px,0) rotate(${(f.x * 5).toFixed(2)}deg)`;
     }
     if (visivel && (anda || t < ate)) quadro = requestAnimationFrame(passo);
   }
@@ -68,8 +69,9 @@ function criarMotor(el: HTMLDivElement, pecas: PecaViva[], aoTrocar: (i: number)
   const ir = (q: number, s?: 1 | -1) => {
     q = (q + n) % n; if (q === i) return; const v = s || ((q - i + n) % n <= n / 2 ? 1 : -1), de = pecas[i], p = pecas[q], f = fotos[q]; carrega(q); carrega(q + v);
     for (const y of fotos) { y.ativa = false; y.para = -v * 1.2; } f.ativa = true; f.para = 0; f.x = calmo ? 0 : v * 1.2; f.m.style.visibility = 'visible'; i = q;
-    if (calmo) { for (const y of fotos) if (y !== f) { y.x = 2; y.m.style.visibility = 'hidden'; } f.m.style.transform = ''; fundo.style.background = p.campo; }
-    else { fundo.style.background = de.campo; nova.style.background = p.campo; nova.getAnimations().forEach(a => a.cancel()); const c = v > 0 ? '100%' : '0%', a = nova.animate([{ clipPath: `circle(0% at ${c} 65%)` }, { clipPath: `circle(150% at ${c} 65%)` }], { duration: 900, easing: 'cubic-bezier(.65,0,.2,1)', fill: 'forwards' }); a.onfinish = () => { fundo.style.background = p.campo; a.cancel(); }; onda = 0; lado = v; acorda(2600); }
+    if (calmo) { for (const y of fotos) if (y !== f) { y.x = 2; y.m.style.visibility = 'hidden'; } f.m.style.transform = ''; f.m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); fundo.animate([{ background: de.campo }, { background: p.campo }], { duration: 320 }); fundo.style.background = p.campo; }
+    else { fundo.style.background = de.campo; nova.style.background = p.campo; nova.getAnimations().forEach(a => a.cancel()); const c = v > 0 ? '100%' : '0%', a = nova.animate([{ clipPath: `circle(0% at ${c} 65%)` }, { clipPath: `circle(150% at ${c} 65%)` }], { duration: 900, easing: 'cubic-bezier(.65,0,.2,1)', fill: 'forwards' }); a.onfinish = () => { fundo.style.background = p.campo; a.cancel(); }; }
+    onda = 0; lado = v; acorda(2600);
     pinta(p); aoTrocar(q);
   };
 
@@ -77,14 +79,12 @@ function criarMotor(el: HTMLDivElement, pecas: PecaViva[], aoTrocar: (i: number)
   const segue = (ms: number) => { clearTimeout(volta); if (passeio && !calmo && n > 1 && dadas < n) volta = window.setTimeout(() => { const f = fotos[(i + 1) % n].m; if (!visivel || document.hidden || !(f.complete && f.naturalWidth)) { carrega(i + 1); return segue(900); } dadas++; ir(i + 1, 1); segue(4600); }, ms); };
   const pare = () => { if (dadas <= n) { dadas = n + 1; clearTimeout(volta); aoTocar(); } }; for (const t of ['pointerdown', 'keydown', 'focusin'] as const) el.addEventListener(t, pare, o); el.querySelector('.lj-v-pe')?.addEventListener('pointerenter', pare, o); segue(4200);
 
-  const io = new IntersectionObserver(([e]) => { visivel = e.isIntersecting; alvo.classList.toggle('passou', !visivel && e.boundingClientRect.top < 0); if (visivel && !calmo) acorda(9000); else { cancelAnimationFrame(quadro); quadro = 0; } });
+  const io = new IntersectionObserver(([e]) => { visivel = e.isIntersecting; alvo.classList.toggle('passou', !visivel && e.boundingClientRect.top < 0); if (visivel) acorda(calmo ? 1 : 9000); else { cancelAnimationFrame(quadro); quadro = 0; } });
   const rolou = new IntersectionObserver(([e]) => alvo.classList.toggle('rolou', !e.isIntersecting && e.boundingClientRect.top < 0), { rootMargin: '0px' }), marca = document.createElement('i'); marca.className = 'lj-v-marca'; el.prepend(marca);
   const ro = new ResizeObserver(mede); pinta(pecas[0]); fundo.style.background = pecas[0].campo;
   if (n > 1) solta = window.setTimeout(() => { carrega(1); carrega(-1); }, 1500);
-  if (!calmo) {
-    el.addEventListener('pointermove', e => { const r = cena.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width; my = (e.clientY - r.top) / r.height; mexeu = performance.now(); if (pega) { const d = e.clientX - pega.x; if (!pega.vai && Math.abs(d) > 8 && Math.abs(d) > Math.abs(e.clientY - pega.y)) { pega.vai = true; cena.setPointerCapture?.(pega.id); } if (pega.vai) puxa = d / r.width; } acorda(3200); }, o);
-    el.addEventListener('pointerleave', () => { if (!pega) mexeu = performance.now() - 2000; }, o);
-  }
+  el.addEventListener('pointermove', e => { const r = cena.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width; my = (e.clientY - r.top) / r.height; mexeu = performance.now(); if (pega) { const d = e.clientX - pega.x; if (!pega.vai && Math.abs(d) > 8 && Math.abs(d) > Math.abs(e.clientY - pega.y)) { pega.vai = true; cena.setPointerCapture?.(pega.id); } if (pega.vai && !calmo) puxa = d / r.width; } acorda(3200); }, o);
+  el.addEventListener('pointerleave', () => { if (!pega) mexeu = performance.now() - 2000; }, o);
   let x0 = 0, y0 = 0; cena.addEventListener('pointerdown', e => { if (e.button) return; x0 = e.clientX; y0 = e.clientY; pega = { x: e.clientX, y: e.clientY, id: e.pointerId, vai: false }; }, o);
   const larga = (e: PointerEvent) => { if (!pega) return; const d = (e.clientX - x0) / W; pega = null; puxa = 0; if (n > 1 && e.type === 'pointerup' && Math.abs(d) > 0.09 && Math.abs(e.clientX - x0) > Math.abs(e.clientY - y0)) ir(i + (d < 0 ? 1 : -1), d < 0 ? 1 : -1); acorda(1500); };
   addEventListener('pointerup', larga, o); addEventListener('pointercancel', larga, o);

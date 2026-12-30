@@ -20,7 +20,7 @@ export default async function Site() {
     ['Quais taxas existem além da mensalidade?', 'A tarifa do Mercado Pago, cobrada por ele em cada venda, e o frete das etiquetas que você emitir. A Cashwear não cobra comissão.']];
   return (
     <ProvedorNome>
-      <Abertura logado={!!u}><header className="topo"><Link className="marca dis" href="/">cashwear</Link><nav aria-label="Seções"><a href="#modelos">Modelos</a><a href="#preco">Preço</a><a href="#duvidas">Dúvidas</a><Link href={u ? '/painel' : '/entrar'}>{u ? 'Meu painel' : 'Entrar'}</Link></nav><BotaoTema /><Link className="bt p" href={u ? '/painel' : '/criar-conta'}>{u ? 'Abrir painel' : 'Criar loja'}</Link></header></Abertura>
+      <Abertura logado={!!u}><header className="topo"><Link className="marca dis" href="/">cashwear</Link><nav aria-label="Seções"><a href="#modelos">Modelos</a><a href="#preco">Preço</a><a href="#duvidas">Dúvidas</a>{!u && <Link href="/entrar">Entrar</Link>}</nav><BotaoTema /><Link className="bt p" href={u ? '/painel' : '/criar-conta'}>{u ? 'Abrir painel' : 'Criar loja'}</Link></header></Abertura>
       <section className="banda" id="modelos"><div className="miolo"><h2 className="dis t2">Escolha um modelo e mude o que quiser</h2><Modelos /></div></section>
       <section className="banda prova"><div className="miolo"><h2 className="dis t2">A peça gira, troca de cor e leva a sua marca</h2><p>Camiseta, vestido, calça, bolsa e mais, em 3D, dentro da página do produto. Toque nas peças para experimentar.</p></div><Provador /></section>
       <section className="banda vermelho"><Pintar /></section>
