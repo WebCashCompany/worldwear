@@ -1,9 +1,14 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Icone } from './icone';
 
-/** Aplica o tema salvo antes da página aparecer, para não piscar. */
-export const SCRIPT_TEMA = `try{var t=localStorage.getItem('cashwear-tema');if(t)document.documentElement.dataset.theme=t}catch(e){}`;
+const SCRIPT = `try{var t=localStorage.getItem('cashwear-tema');if(t)document.documentElement.dataset.theme=t}catch(e){}`;
+const naTela = typeof window !== 'undefined', useAntesDePintar = naTela ? useLayoutEffect : useEffect;
+/** Aplica o tema salvo antes da página aparecer, para não piscar. O script só vale no HTML do servidor; no navegador ele vira texto comum, como o Next recomenda. */
+export function Tema() {
+  useAntesDePintar(() => { try { const t = localStorage.getItem('cashwear-tema'); if (t) document.documentElement.dataset.theme = t; } catch { /* sem tema salvo */ } }, []);
+  return <script type={naTela ? 'text/plain' : 'text/javascript'} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SCRIPT }} />;
+}
 export function BotaoTema({ classe = 'iq' }: { classe?: string }) {
   const [escuro, setEscuro] = useState(false);
   useEffect(() => { const t = document.documentElement.dataset.theme; setEscuro(t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches); }, []);

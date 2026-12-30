@@ -68,24 +68,36 @@ As fotos `public/fotos/viva-*` são de exemplo, do Unsplash, e mostram pessoas r
 
 ## Rodar no computador
 
-Precisa de Node.js 22, Docker e da CLI do Supabase.
+Precisa de Node.js 22 ou mais novo. Na pasta do projeto:
 
 ```bash
 npm install
 ```
 
 ```bash
-supabase start
+npm run preparar
 ```
-
-Copie `.env.example` para `.env.local`, use os endereços e chaves que o comando acima mostrou, coloque `ENDERECO=http://localhost:3000` e ligue:
 
 ```bash
 npm run dev
 ```
 
+O `preparar` cria o `.env.local` e pede só a chave secreta do Supabase. O `.env.local` nunca vai para o GitHub.
+
+Para o recorte automático das fotos, deixe também este ligado, em outro terminal. Na primeira vez ele baixa 176 MB:
+
+```bash
+npm run recorte
+```
+
+- Assim o seu computador usa o **banco de verdade**: conta, loja e produto criados aqui ficam lá.
+- Ao ir para o servidor, leve a mesma `CHAVE_SEGREDOS` do `.env.local`. Com outra, os tokens guardados daqui não abrem lá.
+- Sem o R2 ligado, as fotos enviadas ficam só neste computador, na pasta `dados/`.
+
+Para um banco só de teste, instale o Docker e a CLI do Supabase, rode `supabase start` e coloque no `.env.local` o endereço e as chaves que ele mostrar.
+
 ## Testes
 
 `npm run teste` confere valores, documentos e Pix. Os testes de navegador percorrem o sistema inteiro com serviços de mentira, sem gastar nada: ligue `node testes/servicos-falsos.mjs`, suba o sistema e rode `node testes/cadastro.mjs`, `venda.mjs`, `cartao.mjs`, `painel.mjs`, `servidor.mjs`, `telas.mjs`, `viva.mjs` e, sozinho, `asaas.mjs`.
 
-O `viva.mjs` também precisa do recorte ligado: `docker build -t recorte recorte`, `docker run --rm -p 7000:7000 recorte` e `RECORTE_URL=http://127.0.0.1:7000` no `.env.local`.
+Os testes criam contas e lojas: use sempre o banco de teste, nunca o de verdade. O `viva.mjs` também precisa do recorte ligado (`npm run recorte`).

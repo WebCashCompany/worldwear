@@ -5,7 +5,7 @@ import '@/css/base.css';
 import '@/css/loja.css';
 import '@/css/sistema.css';
 import { Avisos } from '@/ui/avisos';
-import { SCRIPT_TEMA } from '@/ui/tema';
+import { Tema } from '@/ui/tema';
 import { ENDERECO } from '@/servidor/config';
 
 export const dynamic = 'force-dynamic'; // sempre com as configurações e os dados do momento
@@ -14,5 +14,5 @@ export function generateMetadata(): Metadata {
 }
 export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#ffbad2' }, { media: '(prefers-color-scheme: dark)', color: '#1d050d' }] };
 export default function Raiz({ children }: { children: ReactNode }) {
-  return <html lang="pt-BR" suppressHydrationWarning><body><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />{children}<Avisos /></body></html>;
+  return <html lang="pt-BR" suppressHydrationWarning><body><Tema />{children}<Avisos /></body></html>;
 }

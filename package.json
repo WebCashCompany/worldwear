@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "preparar": "node ferramentas/preparar.mjs",
     "dev": "next dev",
+    "recorte": "npm install --prefix recorte --no-audit --no-fund && node --expose-gc recorte/servidor.mjs",
     "build": "next build",
     "start": "next start",
     "tipos": "tsc --noEmit",

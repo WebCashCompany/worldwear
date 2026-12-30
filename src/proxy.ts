@@ -3,9 +3,15 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
 const base = () => new URL(process.env.ENDERECO || 'http://localhost:3000');
+/** No computador, sem as chaves, mostra o que fazer em vez de uma tela de erro. Abre sozinha quando elas chegam. */
+function faltaPreparar() {
+  if (process.env.NODE_ENV === 'production') return null; const f = ['SUPABASE_URL', 'SUPABASE_CHAVE_PUBLICA', 'SUPABASE_CHAVE_SECRETA', 'CHAVE_SEGREDOS'].filter(k => !process.env[k]); if (!f.length) return null;
+  return new NextResponse(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="4"><title>Falta um passo</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#ffbad2;color:#3a0717;font:18px/1.55 system-ui,sans-serif}main{max-width:560px;padding:32px 24px}h1{font-size:34px;line-height:1.1;margin:0 0 14px}pre{background:#3a0717;color:#fff;padding:16px 18px;border-radius:8px;font-size:19px;margin:18px 0}small{font-size:15px;opacity:.8}</style><main><h1>Falta um passo para rodar aqui</h1><p>O sistema ainda não tem as chaves do banco neste computador. No terminal, dentro da pasta do projeto, rode:</p><pre>npm run preparar</pre><p>Esta página abre sozinha quando terminar.</p><small>Faltando no .env.local: ${f.join(', ')}</small></main></html>`, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
 const porCaminho = () => process.env.LOJAS_POR_CAMINHO === '1';
 
 export async function proxy(req: NextRequest) {
+  const aviso = faltaPreparar(); if (aviso) return aviso;
   const b = base(), host = (req.headers.get('host') || b.host).toLowerCase(), nome = host.replace(/:\d+$/, ''), raiz = b.hostname, url = req.nextUrl, caminho = url.pathname;
   const cab = new Headers(req.headers); cab.delete('x-cw-base'); cab.delete('x-cw-caminho');
   const loja = (chave: string, resto: string, prefixo: string) => {

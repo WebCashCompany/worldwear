@@ -1,9 +1,20 @@
 // Recebe uma foto e devolve a máscara da pessoa ou da peça em PNG cinza. Só o sistema fala com este serviço, pela rede interna.
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { rename, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import ort from 'onnxruntime-node';
 import sharp from 'sharp';
 
-const N = 1024, MODELO = process.env.MODELO || new URL('./modelo.onnx', import.meta.url).pathname, PORTA = +(process.env.PORT || 7000), DESCANSO = 4 * 60_000, FILA = 12, LIMITE = 12 * 1024 * 1024;
+const N = 1024, MODELO = process.env.MODELO || fileURLToPath(new URL('./modelo.onnx', import.meta.url)), PORTA = +(process.env.PORT || 7000), DESCANSO = 4 * 60_000, FILA = 12, LIMITE = 12 * 1024 * 1024;
+// No contêiner o modelo já vem dentro. Fora dele, baixa uma vez e confere se é exatamente o arquivo esperado.
+const ORIGEM = 'https://huggingface.co/onnx-community/ormbg-ONNX/resolve/034e2d884afbab897e10e78fc5bb566b29533fd6/onnx/model.onnx', SOMA = '2830b6f461809cdc7e2f15d19fc1a898b14ad53504640d4147b525d53ebb09c9';
+if (!existsSync(MODELO)) {
+  console.log('Baixando o modelo que tira o fundo das fotos (176 MB, só na primeira vez)...');
+  try { const r = await fetch(ORIGEM); if (!r.ok) throw new Error(`o site respondeu ${r.status}`); const b = Buffer.from(await r.arrayBuffer()); if (createHash('sha256').update(b).digest('hex') !== SOMA) throw new Error('o arquivo veio diferente do esperado'); await writeFile(`${MODELO}.parte`, b); await rename(`${MODELO}.parte`, MODELO); }
+  catch (e) { console.error(`Não foi possível baixar o modelo: ${e.message}. Confira a internet e rode de novo.`); process.exit(1); }
+}
 sharp.concurrency(1);
 let sessao = null, dorme = null, fila = Promise.resolve(), esperando = 0;
 const abrir = () => (sessao ??= ort.InferenceSession.create(MODELO, { enableCpuMemArena: false, enableMemPattern: false, intraOpNumThreads: +(process.env.NUCLEOS || 2), interOpNumThreads: 1, logSeverityLevel: 3 }));
